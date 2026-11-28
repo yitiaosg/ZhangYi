@@ -1,6 +1,6 @@
 # 账易（ZhangYi）
 
-简单、清爽的原生 Android 记账工具。记录单次订单和周期订阅，在看板和日历查看每期订单与月度支出。
+简单、清爽的原生 Android 记账工具。记录单次订单和周期订阅，在看板查看本月支出，在日历按日期查看订单。
 
 应用离线运行，数据保存在设备本地；无账号、广告、付费订阅、服务器、银行卡或支付平台接入。默认中文，首次启动为空账本。
 
@@ -15,14 +15,15 @@
 
 ## 安装与使用
 
-支持 **Android 8.0 及以上**（minSdk 26）。当前源码版本为 v1.1.1（versionCode 3）。
+支持 **Android 8.0 及以上**（minSdk 26）。
 
-- **v1.1.0**（versionCode 2）提供正式签名 APK、SHA-256 校验文件、第三方许可和源码归档。 [v1.1.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.0)
+- **最新版 v1.1.1**（versionCode 3）沿用 v1.1.0 的发布签名，可从 v1.1.0 直接覆盖安装并保留账本。 [下载 APK](https://github.com/yitiaosg/ZhangYi/releases/download/v1.1.1/zhangyi-v1.1.1.apk) · [发布说明与校验文件](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.1)
+- **v1.1.0** 提供上一版的签名 APK。 [v1.1.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.0)
 - **v1.0.0** 是使用旧签名的历史版本。 [v1.0.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.0.0)
 
 ### 从 v1.0.0 迁移
 
-原发布密钥已丢失，v1.1.0 启用新签名。Android 覆盖安装要求签名一致，已有 v1.0.0 的用户请在旧版设置导出完整 JSON 备份，保存到应用外并确认可访问后再卸载旧版。安装 v1.1.0 后，在设置中导入备份并完整恢复。旧付款的实际金额会迁移为订单金额，沿用原订单日期。首次安装可直接使用 v1.1.0 APK。
+原发布密钥已丢失，v1.1.0 起使用新签名。Android 覆盖安装要求签名一致，已有 v1.0.0 的用户请在旧版设置导出完整 JSON 备份，保存到应用外并确认可访问后再卸载旧版。安装 v1.1.1 后，在设置中导入备份并完整恢复。旧付款的实际金额会迁移为订单金额，沿用原订单日期。首次安装可直接使用 v1.1.1 APK。
 
 ### 体验开发版本
 
@@ -66,7 +67,7 @@ Debug APK 使用调试签名，覆盖安装要求设备上已有安装包使用�
 
 GitHub Actions 在推送 `main`、提交 PR 或手动触发时运行单元测试、Release Lint、Debug/未签名 Release 构建，并保存短期构建产物。工作流只读仓库，不接触发布密钥，不自动发布 APK。
 
-v1.1.0 通过了 36 项单元测试和 10 项 Android 11 模拟器测试，包括 v1 数据库迁移、单次提醒和逐笔编辑。 [验证记录](VERIFICATION.md) · [GitHub Actions](https://github.com/yitiaosg/ZhangYi/actions/runs/46129864459)
+v1.1.1 通过了 36 项单元测试和 5 项 Android 11 模拟器界面测试，覆盖日历跨月新增、看板订单筛选和范围弹窗。 [验证记录](VERIFICATION.md) · [GitHub Actions](https://github.com/yitiaosg/ZhangYi/actions/runs/46138661440)
 
 无金额订单可作为看板和日历上的提醒条目。当前版本无系统通知、云同步、合并导入或加密备份。 [架构说明](docs/ARCHITECTURE.md) · [更新日志](CHANGELOG.md)
 
