@@ -40,7 +40,7 @@ class AppSmokeTest {
     @Test fun createAndEditStandaloneReminderThenNavigateMainTabs() {
         val name = "界面测试提醒"
         val newName = "已修改的界面提醒"
-        compose.onNodeWithText("新增订单").performClick()
+        compose.onNodeWithText("新增订单", useUnmergedTree = true).performClick()
         compose.onNodeWithText("名称").performTextInput(name)
         compose.onNodeWithText("保存订单").performScrollTo().performClick()
 
@@ -51,7 +51,7 @@ class AppSmokeTest {
         compose.onNodeWithText("编辑").performClick()
         compose.onNodeWithText("订单名称").performTextReplacement(newName)
         compose.onNodeWithText("保存").performScrollTo().performClick()
-        waitForText("订单详情")
+        waitForText(newName)
         compose.onNodeWithText(newName).assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
 
