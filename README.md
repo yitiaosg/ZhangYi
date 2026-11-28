@@ -15,18 +15,21 @@
 
 ## 安装与使用
 
-支持 **Android 8.0及以上**（minSdk 26），源码版本 **1.1.0 / versionCode 2**。
+支持 **Android 8.0 及以上**（minSdk 26）。
 
-正式签名 APK 通过发布页面提供。构建检查中的未签名 APK 不能直接安装。 [GitHub Releases](https://github.com/yitiaosg/ZhangYi/releases)
+- **v1.1.0 源码版**（versionCode 2）包含新版看板、单次订单、批量编辑和离线汇率折算。GitHub Release 提供源码归档和发布说明。 [v1.1.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.0)
+- **v1.0.0 正式 APK** 可直接安装。发布页提供安装包、SHA-256 校验值和第三方许可。 [v1.0.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.0.0)
 
-开发体验可自行构建 Debug APK：
+v1.1.0 的正式签名 APK 待发布。从 v1.0.0 覆盖升级需使用原发布密钥签名的安装包。新版支持迁移旧账本和恢复 v1.0.0 JSON 备份，旧付款的实际金额会迁移为订单金额，沿用原订单日期。
+
+体验 v1.1.0 源码版可在测试设备上构建和安装 Debug APK。
 
 ```sh
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-也可将已签名 APK 传入手机，按系统提示允许对应文件来源安装。不同签名的安装包不能直接覆盖；换签名前务必导出备份。
+不同签名的安装包无法覆盖升级。卸载前请先在设置中导出备份，以便安装后恢复账本。
 
 1. 从看板新增订单，填写名称和日期。金额可以留空，选择“周期”后可设置重复规则。
 2. 从看板、日历或订阅详情打开订单并编辑。周期订单编辑时可以选择修改范围。
@@ -57,9 +60,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 GitHub Actions 在推送 `main`、提交 PR 或手动触发时运行单元测试、Release Lint、Debug/未签名 Release 构建，并保存短期构建产物。工作流只读仓库，不接触发布密钥，不自动发布 APK。
 
-无金额订单可作为看板和日历上的提醒条目。当前版本无系统通知、云同步、合并导入或加密备份。历次验证范围见 [VERIFICATION.md](VERIFICATION.md)。
+v1.1.0 通过了 36 项单元测试和 10 项 Android 11 模拟器测试，包括 v1 数据库迁移、单次提醒和逐笔编辑。 [验证记录](VERIFICATION.md) · [GitHub Actions](https://github.com/yitiaosg/ZhangYi/actions/runs/46129864459)
 
-数据模型、账期统计与数据库升级策略见 [架构说明](docs/ARCHITECTURE.md)。首次发布功能见 [更新日志](CHANGELOG.md)。
+无金额订单可作为看板和日历上的提醒条目。当前版本无系统通知、云同步、合并导入或加密备份。 [架构说明](docs/ARCHITECTURE.md) · [更新日志](CHANGELOG.md)
 
 ## 开源许可、开发者与 AI 辅助开发
 
