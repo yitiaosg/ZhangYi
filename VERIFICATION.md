@@ -5,7 +5,8 @@
 - 36 项单元测试通过，涵盖周期与日期、金额为空、批量操作、备份兼容、跨币种汇总和币种选择记录。
 - 使用 JDK 17、Gradle 8.11.1、Android SDK 35 和 Build Tools 35.0.0 构建 Debug、未签名 Release 和 Android 测试 APK。Release Lint 通过。
 - Android 11 模拟器通过 10 项仪器测试，覆盖看板、日历、单次提醒、逐笔编辑、结束订阅、Room 事务和 v1 数据迁移。安装在系统服务恢复后重试成功，单次提醒的测试在修正按钮定位后单独复跑通过。
-- 正式签名 APK 和真机覆盖安装仍待验证。
+- 在 v1.1.0 标签的源码上使用新发布密钥重新构建。36 项单元测试通过，Release Lint 报告 0 项错误和 13 条依赖更新提示。
+- 正式 APK 的 v2 和 v3 签名、证书指纹、16 KiB 对齐及包名 `cn.zhangyi`、版本 1.1.0（versionCode 2）均已校验。v1.0.0 与 v1.1.0 的签名证书不同，迁移步骤见 [发布说明](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.0)。
 
 ## v1.0.0 · 2026-10-17
 

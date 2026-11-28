@@ -17,19 +17,25 @@
 
 支持 **Android 8.0 及以上**（minSdk 26）。
 
-- **v1.1.0 源码版**（versionCode 2）包含新版看板、单次订单、批量编辑和离线汇率折算。GitHub Release 提供源码归档和发布说明。 [v1.1.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.0)
-- **v1.0.0 正式 APK** 可直接安装。发布页提供安装包、SHA-256 校验值和第三方许可。 [v1.0.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.0.0)
+- **v1.1.0**（versionCode 2）提供正式签名 APK、SHA-256 校验文件、第三方许可和源码归档。 [v1.1.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.0)
+- **v1.0.0** 是使用旧签名的历史版本。 [v1.0.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.0.0)
 
-v1.1.0 的正式签名 APK 待发布。从 v1.0.0 覆盖升级需使用原发布密钥签名的安装包。新版支持迁移旧账本和恢复 v1.0.0 JSON 备份，旧付款的实际金额会迁移为订单金额，沿用原订单日期。
+### 从 v1.0.0 迁移
 
-体验 v1.1.0 源码版可在测试设备上构建和安装 Debug APK。
+原发布密钥已丢失，v1.1.0 启用新签名。Android 覆盖安装要求签名一致，已有 v1.0.0 的用户请在旧版设置导出完整 JSON 备份，保存到应用外并确认可访问后再卸载旧版。安装 v1.1.0 后，在设置中导入备份并完整恢复。旧付款的实际金额会迁移为订单金额，沿用原订单日期。首次安装可直接使用 v1.1.0 APK。
+
+### 体验开发版本
+
+可以在测试设备上构建和安装 Debug APK。
 
 ```sh
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-不同签名的安装包无法覆盖升级。卸载前请先在设置中导出备份，以便安装后恢复账本。
+Debug APK 使用调试签名，覆盖安装要求设备上已有安装包使用相同签名。
+
+### 使用方法
 
 1. 从看板新增订单，填写名称和日期。金额可以留空，选择“周期”后可设置重复规则。
 2. 从看板、日历或订阅详情打开订单并编辑。周期订单编辑时可以选择修改范围。
