@@ -1,17 +1,46 @@
 package cn.zhangyi.data
 
 import android.content.Context
-import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import cn.zhangyi.domain.Money
 import cn.zhangyi.domain.Preferences
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
+
 class PreferenceStore(context: Context) {
     private val store = context.settingsDataStore
     private val theme = stringPreferencesKey("theme")
     private val dynamic = booleanPreferencesKey("dynamic_color")
     private val currency = stringPreferencesKey("currency")
-    val flow = store.data.map { Preferences(it[theme] ?: "SYSTEM", it[dynamic] ?: true, it[currency] ?: "CNY") }
-    suspend fun write(p: Preferences) { store.edit { it[theme] = p.theme; it[dynamic] = p.dynamicColor; it[currency] = p.currency } }
+    private val reportingCurrency = stringPreferencesKey("reporting_currency")
+    private val recentCurrencies = stringPreferencesKey("recent_currencies")
+    private val customLabelColors = stringPreferencesKey("custom_label_colors")
+
+    val flow = store.data.map { saved ->
+        Preferences(
+            theme = saved[theme] ?: "SYSTEM",
+            dynamicColor = saved[dynamic] ?: true,
+            currency = saved[currency] ?: "CNY",
+            reportingCurrency = saved[reportingCurrency]?.takeIf { it in Money.currencies },
+            recentCurrencies = saved[recentCurrencies]?.split(',')?.filter { it in Money.currencies }?.distinct()
+                ?: listOfNotNull(saved[currency]?.takeIf { it in Money.currencies }),
+            customLabelColors = saved[customLabelColors].orEmpty().split(',').mapNotNull(String::toIntOrNull).distinct()
+        )
+    }
+
+    suspend fun write(p: Preferences) {
+        store.edit { saved ->
+            saved[theme] = p.theme
+            saved[dynamic] = p.dynamicColor
+            saved[currency] = p.currency
+            if (p.reportingCurrency == null) saved.remove(reportingCurrency)
+            else saved[reportingCurrency] = p.reportingCurrency
+            saved[recentCurrencies] = p.recentCurrencies.joinToString(",")
+            saved[customLabelColors] = p.customLabelColors.joinToString(",")
+        }
+    }
 }

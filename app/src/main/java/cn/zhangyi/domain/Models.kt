@@ -66,18 +66,37 @@ data class Cycle(val unit: PeriodUnit = PeriodUnit.MONTH, val every: Int = 1) {
 }
 
 @Serializable
-data class Values(val title: String, val amount: Long, val currency: String = "CNY", val note: String = "", val color: Int = 0)
+data class Values(val title: String, val amount: Long?, val currency: String = "CNY", val note: String = "", val color: Int = 0)
 
-// null = no override. noteSet distinguishes an explicitly cleared note from no override.
 @Serializable
-data class Fields(val title: String? = null, val amount: Long? = null, val note: String = "", val noteSet: Boolean = false, val color: Int? = null) {
-    val any: Boolean get() = title != null || amount != null || noteSet || color != null
-    fun apply(v: Values): Values = v.copy(title = title ?: v.title, amount = amount ?: v.amount, note = if (noteSet) note else v.note, color = color ?: v.color)
-    fun merge(p: Fields): Fields = copy(title = p.title ?: title, amount = p.amount ?: amount, note = if (p.noteSet) p.note else note, noteSet = noteSet || p.noteSet, color = p.color ?: color)
-    fun remove(p: Fields): Fields = copy(title = if (p.title != null) null else title, amount = if (p.amount != null) null else amount, note = if (p.noteSet) "" else note, noteSet = if (p.noteSet) false else noteSet, color = if (p.color != null) null else color)
-    fun conflicts(p: Fields): Boolean = (title != null && p.title != null) || (amount != null && p.amount != null) || (noteSet && p.noteSet) || (color != null && p.color != null)
+data class Fields(
+    val title: String? = null,
+    val amount: Long? = null,
+    val note: String = "",
+    val noteSet: Boolean = false,
+    val color: Int? = null,
+    val amountSet: Boolean = false,
+    val currency: String? = null,
+) {
+    val hasAmount: Boolean get() = amountSet || amount != null
+    val any: Boolean get() = title != null || hasAmount || noteSet || color != null || currency != null
+    fun apply(v: Values): Values = v.copy(
+        title = title ?: v.title,
+        amount = if (hasAmount) amount else v.amount,
+        note = if (noteSet) note else v.note,
+        color = color ?: v.color,
+        currency = currency ?: v.currency,
+    )
     companion object {
-        fun diff(old: Values, next: Values) = Fields(next.title.takeIf { it != old.title }, next.amount.takeIf { it != old.amount }, if (next.note != old.note) next.note else "", next.note != old.note, next.color.takeIf { it != old.color })
+        fun diff(old: Values, next: Values) = Fields(
+            title = next.title.takeIf { it != old.title },
+            amount = next.amount.takeIf { it != old.amount },
+            note = if (next.note != old.note) next.note else "",
+            noteSet = next.note != old.note,
+            color = next.color.takeIf { it != old.color },
+            amountSet = next.amount != old.amount,
+            currency = next.currency.takeIf { it != old.currency },
+        )
     }
 }
 
@@ -85,30 +104,54 @@ data class Fields(val title: String? = null, val amount: Long? = null, val note:
 data class Subscription(val id: String = newId(), val recordFrom: String, val disabledAfter: String? = null, val archived: Boolean = false, val createdAt: String = LocalDate.now().toString())
 
 @Serializable
-data class Rule(val id: String = newId(), val subscriptionId: String, val effectiveFrom: String, val values: Values, val cycle: Cycle, val anchor: String, val scheduleId: String = newId())
+data class Rule(
+    val id: String = newId(),
+    val subscriptionId: String,
+    val effectiveFrom: String,
+    val values: Values,
+    val cycle: Cycle?,
+    val anchor: String,
+    val scheduleId: String = newId(),
+    val dayOffset: Long = 0,
+    val suppressed: Boolean = false,
+    val stopOffset: Long = 0,
+)
 
 @Serializable
-data class Bill(val id: String, val subscriptionId: String, val scheduleId: String, val due: String, val overrides: Fields = Fields(), val snapshot: Values? = null, val retired: Boolean = false)
+data class Bill(
+    val id: String,
+    val subscriptionId: String,
+    val scheduleId: String,
+    val due: String,
+    val overrides: Fields = Fields(),
+    val retired: Boolean = false,
+    val originalDue: String = due,
+    val paused: Boolean = false,
+)
 
 @Serializable
-data class Payment(val billId: String, val paidOn: String, val actualAmount: Long)
+data class Preferences(
+    val theme: String = "SYSTEM",
+    val dynamicColor: Boolean = true,
+    val currency: String = "CNY",
+    val reportingCurrency: String? = null,
+    val recentCurrencies: List<String> = emptyList(),
+    val customLabelColors: List<Int> = emptyList(),
+)
 
 @Serializable
-data class Preferences(val theme: String = "SYSTEM", val dynamicColor: Boolean = true, val currency: String = "CNY")
+data class LedgerData(val subscriptions: List<Subscription> = emptyList(), val rules: List<Rule> = emptyList(), val bills: List<Bill> = emptyList())
 
 @Serializable
-data class LedgerData(val subscriptions: List<Subscription> = emptyList(), val rules: List<Rule> = emptyList(), val bills: List<Bill> = emptyList(), val payments: List<Payment> = emptyList())
+data class Backup(val formatVersion: Int = 2, val appVersion: String = "1.1.0", val exportedAt: String, val data: LedgerData, val settings: Preferences)
 
-@Serializable
-data class Backup(val formatVersion: Int = 1, val appVersion: String = "1.0.0", val exportedAt: String, val data: LedgerData, val settings: Preferences)
+enum class OrderScope { ONE, FOLLOWING, FUTURE, ALL, SELECTED }
 
-data class BillView(val bill: Bill, val values: Values, val payment: Payment?) {
-    fun status(today: LocalDate): String = if (payment != null) "已付" else if (date(bill.due) < today) "逾期" else "待付"
+data class BillView(val bill: Bill, val values: Values, val isRecurring: Boolean = true) {
+    fun hasArrived(today: LocalDate): Boolean = date(bill.due) <= today
 }
 
-data class Totals(val currency: String, val due: Long, val paid: Long, val pending: Long, val paidDue: Long) {
-    val difference: Long get() = Math.subtractExact(paid, paidDue)
-}
+data class Totals(val currency: String, val amount: Long)
 
 object Money {
     val currencies = listOf("CNY", "USD", "EUR", "GBP", "JPY", "HKD", "TWD", "KRW", "SGD", "AUD", "CAD", "CHF")
@@ -128,7 +171,12 @@ object Money {
 
 object Palette {
     // Labels only; surfaces and controls use the Material theme. No text is placed on these dots.
-    val colors = listOf(0xFF407B67, 0xFF487AA1, 0xFF9761A6, 0xFFB07832, 0xFFB85E6B, 0xFF498A91, 0xFF7D8140, 0xFF826AB1, 0xFFB16B48, 0xFF617C8A).map { it.toInt() }
+    val colors = listOf(
+        0xFF407B67, 0xFF487AA1, 0xFF9761A6, 0xFFB07832, 0xFFB85E6B, 0xFF498A91,
+        0xFF7D8140, 0xFF826AB1, 0xFFB16B48, 0xFF617C8A, 0xFF66A9DE, 0xFF375AC1,
+        0xFF58973A, 0xFF8CB84D, 0xFF36A585, 0xFF15A7BA, 0xFF9A5079, 0xFFD46C9A,
+        0xFFEA846D, 0xFFD65443, 0xFFD99A25, 0xFF6254A8, 0xFF9C82CF, 0xFF737C89
+    ).map { it.toInt() }
     fun choose(data: LedgerData, today: LocalDate): Int {
         val active = data.subscriptions.filter { !it.archived && (it.disabledAfter == null || date(it.disabledAfter) >= today) }
         val used = active.sortedBy { it.createdAt }.mapNotNull { s -> data.rules.filter { it.subscriptionId == s.id }.maxByOrNull { it.effectiveFrom }?.values?.color }

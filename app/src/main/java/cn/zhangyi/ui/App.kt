@@ -13,7 +13,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.*
+import androidx.navigation.navArgument
 import cn.zhangyi.domain.*
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -40,10 +42,9 @@ fun ZhangYiApp(vm: LedgerViewModel) {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "dashboard"
     val roots = listOf("dashboard", "calendar", "subscriptions", "settings")
-    var payId by remember { mutableStateOf<String?>(null) }
-    var undoId by remember { mutableStateOf<String?>(null) }
-    val onPay: (BillView) -> Unit = { if (it.payment == null) payId = it.bill.id else undoId = it.bill.id }
     val onBill: (BillView) -> Unit = { nav.navigate("bill/${it.bill.id}") }
+    val onSubscription: (String) -> Unit = { nav.navigate("sub/$it") }
+    val back: () -> Unit = { nav.popBackStack() }
     ZhangYiTheme(prefs) {
         Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
             if (route in roots) NavigationBar {
@@ -63,27 +64,50 @@ fun ZhangYiApp(vm: LedgerViewModel) {
                         }
                     }
                 } else NavHost(nav, startDestination = "dashboard") {
-                    composable("dashboard") { DashboardScreen(views, today, { nav.navigate("new") }, onBill, onPay) }
-                    composable("calendar") { CalendarScreen(views, today, vm::ensureMonth, onBill, onPay) }
-                    composable("subscriptions") { SubscriptionsScreen(data, views, today, { nav.navigate("new") }, { nav.navigate("sub/$it") }) }
+                    composable("dashboard") {
+                        DashboardScreen(views, today, { nav.navigate("new") }, onBill, prefs, vm::rememberCurrency)
+                    }
+                    composable("calendar") {
+                        CalendarScreen(views, today, vm::ensureMonth, onBill, prefs.reportingCurrency)
+                    }
+                    composable("subscriptions") {
+                        SubscriptionsScreen(data, views, today, prefs, { nav.navigate("new?recurring=true") }, onSubscription)
+                    }
                     composable("settings") { SettingsScreen(vm, prefs, data) }
-                    composable("new") { SubscriptionForm(data, prefs, null, today, busy, { nav.popBackStack() }, vm::change) }
-                    composable("edit/{id}") { e -> SubscriptionForm(data, prefs, e.arguments?.getString("id"), today, busy, { nav.popBackStack() }, vm::change) }
-                    composable("sub/{id}") { e -> SubscriptionDetail(data, views, e.arguments?.getString("id") ?: "", today, { nav.popBackStack() }, { nav.navigate("edit/$it") }, onBill, vm::change) }
-                    composable("bill/{id}") { e -> BillDetail(data, views, e.arguments?.getString("id") ?: "", today, { nav.popBackStack() }, { nav.navigate("billEdit/$it") }, { payId = it.bill.id }, onPay, vm::change) }
-                    composable("billEdit/{id}") { e -> BillEditScreen(data, views, e.arguments?.getString("id") ?: "", today, busy, { nav.popBackStack() }, vm::change) }
+                    composable(
+                        "new?recurring={recurring}",
+                        arguments = listOf(navArgument("recurring") { type = NavType.BoolType; defaultValue = false })
+                    ) { e ->
+                        SubscriptionForm(
+                            data, prefs, null, today, busy, back, vm::change, vm::rememberCurrency,
+                            startRecurring = e.arguments?.getBoolean("recurring") == true,
+                            onLabelColorAdded = vm::rememberLabelColor
+                        )
+                    }
+                    composable("edit/{id}") { e ->
+                        SubscriptionForm(data, prefs, e.arguments?.getString("id"), today, busy, back, vm::change)
+                    }
+                    composable("sub/{id}") { e ->
+                        SubscriptionDetail(
+                            data, views, e.arguments?.getString("id").orEmpty(), today, prefs, busy,
+                            back, { nav.navigate("edit/$it") }, onBill, vm::ensureMonth,
+                            vm::rememberCurrency, vm::rememberLabelColor, vm::change
+                        )
+                    }
+                    composable("bill/{id}") { e ->
+                        BillDetail(
+                            views, e.arguments?.getString("id").orEmpty(), today, busy, back,
+                            { nav.navigate("billEdit/$it") }, onSubscription, vm::ensureMonth, vm::change
+                        )
+                    }
+                    composable("billEdit/{id}") { e ->
+                        BillEditScreen(
+                            data, views, e.arguments?.getString("id").orEmpty(), prefs, today, busy, back,
+                            vm::ensureMonth, vm::rememberLabelColor, vm::change
+                        )
+                    }
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-        }
-        views.firstOrNull { it.bill.id == payId }?.let { bill ->
-            PaymentDialog(bill, today, busy, { payId = null }) { paidOn, amount ->
-                vm.change(if (bill.payment == null) "已标记付款" else "付款记录已更新", { payId = null }) { Ledger.pay(it, bill.bill.id, paidOn, amount) }
-            }
-        }
-        views.firstOrNull { it.bill.id == undoId }?.let { bill ->
-            ConfirmDialog("撤销已付", "撤销“${bill.values.title}”的付款记录？该期账单将恢复为待付或逾期；若此期已因停用或周期变更失效，将同时收起。", "撤销已付", { undoId = null }) {
-                vm.change("已撤销付款", { undoId = null }) { Ledger.undo(it, bill.bill.id) }
             }
         }
     }

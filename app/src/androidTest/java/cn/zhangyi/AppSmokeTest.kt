@@ -1,38 +1,106 @@
 package cn.zhangyi
 
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import cn.zhangyi.domain.BillView
+import cn.zhangyi.domain.Cycle
+import cn.zhangyi.domain.Ledger
 import cn.zhangyi.domain.LedgerData
+import cn.zhangyi.domain.Palette
+import cn.zhangyi.domain.Values
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class AppSmokeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
-    @Before fun reset() { runBlocking { (compose.activity.application as ZhangYiApplication).repository.update { LedgerData() } }; compose.waitForIdle() }
-    @Test fun emptyLaunchCreateSubscriptionNavigateAndMarkPaid() {
-        compose.waitUntil(15000) { compose.onAllNodesWithText("本月应付").fetchSemanticsNodes().isNotEmpty() }
-        compose.onAllNodesWithText("新增订阅").onFirst().performClick()
-        compose.onNodeWithText("名称 *").performTextInput("界面测试会员")
-        compose.onNodeWithText("每周期金额 *").performTextInput("30.00")
-        compose.onNodeWithText("保存订阅").performScrollTo().performClick()
-        compose.waitUntil(15000) { compose.onAllNodesWithText("界面测试会员").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("标记已付").performScrollTo().performClick()
-        compose.onNodeWithText("保存付款").performClick()
-        compose.waitUntil(15000) { compose.onAllNodesWithText("本月已付 1").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("本月已付 1").performScrollTo().performClick()
-        compose.onNodeWithText("撤销已付").performScrollTo().performClick()
-        compose.onAllNodesWithText("撤销已付").onLast().performClick()
-        compose.waitUntil(15000) { compose.onAllNodesWithText("本月待付 1").fetchSemanticsNodes().isNotEmpty() }
+    private val repository get() = (compose.activity.application as ZhangYiApplication).repository
+
+    @Before fun reset() {
+        runBlocking { repository.update { LedgerData() } }
+        waitForText("本月支出")
+    }
+
+    @Test fun createAndEditStandaloneReminderThenNavigateMainTabs() {
+        val name = "界面测试提醒"
+        val newName = "已修改的界面提醒"
+        compose.onNodeWithText("新增订单").performClick()
+        compose.onNodeWithText("名称").performTextInput(name)
+        compose.onNodeWithText("保存订单").performScrollTo().performClick()
+
+        waitForText("本月支出")
+        waitForLedger { it.any { row -> row.values.title == name && row.values.amount == null } }
+        openBoardOrder(name)
+        compose.onNodeWithText("仅提醒").assertIsDisplayed()
+        compose.onNodeWithText("编辑").performClick()
+        compose.onNodeWithText("订单名称").performTextReplacement(newName)
+        compose.onNodeWithText("保存").performScrollTo().performClick()
+        waitForText("订单详情")
+        compose.onNodeWithText(newName).assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+
+        waitForText("本月支出")
         compose.onNodeWithText("日历").performClick()
         compose.onNodeWithText("回到今天").assertExists()
         compose.onNodeWithText("订阅").performClick()
-        compose.onNodeWithText("搜索订阅名称").assertExists()
+        compose.onNodeWithText("搜索名称或备注").assertExists()
         compose.onNodeWithText("设置").performClick()
         compose.onNodeWithText("导出完整JSON备份").performScrollTo().assertExists()
+    }
+
+    @Test fun customScopeEditsOnlyCheckedPastAndFutureOrders() {
+        val today = LocalDate.now()
+        val current = today.withDayOfMonth(1)
+        val earlier = current.minusMonths(1)
+        val later = current.plusMonths(1)
+        val note = "只修改勾选的订单"
+        val values = Values("界面测试订阅", 3000, color = Palette.colors.first())
+        runBlocking { repository.update { Ledger.add(it, values, Cycle(), earlier, true, true, today) } }
+        waitForLedger { it.size == 3 }
+
+        openBoardOrder(current.toString())
+        compose.onNodeWithText("编辑").performClick()
+        compose.onNodeWithText("备注").performTextInput(note)
+        compose.onNodeWithText("下一步").performScrollTo().performClick()
+        compose.onNodeWithText("逐笔选择").performClick()
+        compose.onNodeWithText(earlier.toString()).performScrollTo().performClick()
+        compose.onNodeWithText(later.toString()).performScrollTo().performClick()
+        compose.onNodeWithText("已选 2 笔").assertIsDisplayed()
+        compose.onNodeWithText("保存").performClick()
+
+        waitForLedger { orders ->
+            orders.filter { it.values.note == note }.map { it.bill.due }.toSet() == setOf(earlier.toString(), later.toString())
+        }
+        waitForText("订单详情")
+    }
+
+    private fun openBoardOrder(text: String) {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).performClick()
+        compose.onNodeWithText("订单详情").assertExists()
+    }
+
+    private fun waitForText(text: String) {
+        compose.waitUntil(15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun waitForLedger(predicate: (List<BillView>) -> Boolean) {
+        compose.waitUntil(15_000) { runBlocking { predicate(Ledger.views(repository.data.first())) } }
     }
 }

@@ -5,5 +5,5 @@
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
-    <color name="icon_background">#DBEDE5</color>
+    <color name="icon_background">#E2F2FF</color>
 </resources>

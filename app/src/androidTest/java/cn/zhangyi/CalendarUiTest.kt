@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.zhangyi.domain.*
 import cn.zhangyi.ui.CalendarScreen
 import cn.zhangyi.ui.ZhangYiTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,16 +23,17 @@ class CalendarUiTest {
         var d = LedgerData()
         repeat(5) { i -> d = Ledger.add(d, Values("同日$i", 1000 + i.toLong(), color = Palette.colors[i]), Cycle(), today, true, true, today) }
         val views = Ledger.views(d)
+        var opened: BillView? = null
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.5f)) {
-                ZhangYiTheme(Preferences("DARK", false)) { CalendarScreen(views, today, {}, {}, {}) }
+                ZhangYiTheme(Preferences("DARK", false)) { CalendarScreen(views, today, {}, { opened = it }) }
             }
         }
         compose.onNodeWithText("+3").assertExists()
-        compose.onNodeWithContentDescription("$today，今天，5笔账单，已付0，待付5，逾期0").performClick()
+        compose.onNodeWithContentDescription("$today，今天，5笔订单").performClick()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("同日4"))
-        compose.onNodeWithText("同日4").assertIsDisplayed()
-        compose.onAllNodesWithText("待付").onLast().assertExists()
+        compose.onNodeWithText("同日4").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals("同日4", opened?.values?.title) }
     }
 }

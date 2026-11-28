@@ -1,15 +1,14 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package cn.zhangyi.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.*
@@ -18,10 +17,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import cn.zhangyi.domain.*
 import java.time.*
@@ -50,41 +48,31 @@ fun EmptyState(title: String, detail: String, action: String? = null, onAction: 
 fun ColorDot(color: Int, modifier: Modifier = Modifier) { Box(modifier.size(10.dp).background(Color(color), CircleShape)) }
 
 @Composable
-fun BillCard(view: BillView, today: LocalDate, onClick: () -> Unit, onPay: (() -> Unit)? = null) {
-    OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+fun BillCard(view: BillView, today: LocalDate, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val arrived = view.hasArrived(today)
+    val titleColor = if (arrived) colors.onSurfaceVariant else colors.onSurface
+    val container = if (arrived) colors.surfaceContainerLow else colors.surfaceContainerHigh
+    val labelColor = if (arrived) lerp(Color(view.values.color), container, 0.28f).toArgb() else view.values.color
+    OutlinedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(containerColor = container),
+        border = BorderStroke(1.dp, colors.outlineVariant)
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ColorDot(view.values.color)
-                Text(view.values.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                ColorDot(labelColor)
+                Text(view.values.title, style = MaterialTheme.typography.titleMedium, color = titleColor)
             }
-            Text(Money.format(view.values.amount, view.values.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(view.bill.due, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(view.status(today), style = MaterialTheme.typography.labelLarge, color = if (view.status(today) == "逾期") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                if (view.bill.overrides.any) Text("单独修改", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (onPay != null) TextButton(onClick = onPay) { Text(if (view.payment != null) "撤销已付" else "标记已付") }
-            }
-            if (view.payment != null && view.payment.actualAmount != view.values.amount) Text("实付 ${Money.format(view.payment.actualAmount, view.values.currency)} · 差额 ${Money.input(view.payment.actualAmount - view.values.amount, view.values.currency)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-@Composable
-fun SummaryCard(title: String, rows: List<Totals>, compact: Boolean = false) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            if (rows.isEmpty()) Text("暂无账单", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            rows.forEach { t ->
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(Money.format(t.due, t.currency), style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                    if (!compact) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Column { Text("已付（实付）", style = MaterialTheme.typography.labelMedium); Text(Money.format(t.paid, t.currency)) }
-                            Column { Text("待付（应付）", style = MaterialTheme.typography.labelMedium); Text(Money.format(t.pending, t.currency)) }
-                        }
-                        if (t.difference != 0L) Text("已付账单实付与应付差额：${Money.format(t.difference, t.currency)}", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(view.bill.due, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(
+                    view.values.amount?.let { Money.format(it, view.values.currency) } ?: "仅提醒",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = titleColor,
+                    fontWeight = if (view.values.amount != null) FontWeight.SemiBold else FontWeight.Normal
+                )
             }
         }
     }
@@ -100,7 +88,10 @@ fun DateField(label: String, value: LocalDate, onChange: (LocalDate) -> Unit, mo
     }
     if (open) {
         // Material date picker values are UTC midnight; convert explicitly to calendar dates.
-        val state = rememberDatePickerState(initialSelectedDateMillis = value.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), yearRange = 1900..2199)
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = value.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            yearRange = Ledger.earliestDate.year..Ledger.latestDate.year
+        )
         DatePickerDialog(onDismissRequest = { open = false }, confirmButton = {
             TextButton(onClick = { state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }; open = false }, enabled = state.selectedDateMillis != null) { Text("确定") }
         }, dismissButton = { TextButton(onClick = { open = false }) { Text("取消") } }) { DatePicker(state = state) }
@@ -114,20 +105,6 @@ fun ChoiceField(label: String, value: String, options: List<Pair<String, String>
         OutlinedTextField(value = options.firstOrNull { it.first == value }?.second ?: value, onValueChange = {}, readOnly = true, label = { Text(label) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable))
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { (key, text) -> DropdownMenuItem(text = { Text(text) }, onClick = { onChange(key); expanded = false }) }
-        }
-    }
-}
-@Composable
-fun ColorPicker(selected: Int, onChange: (Int) -> Unit) {
-    Text("颜色标签", style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Palette.colors.forEachIndexed { i, c ->
-            IconToggleButton(checked = c == selected, onCheckedChange = { onChange(c) }, modifier = Modifier.semantics { contentDescription = "颜色标签${i + 1}"; stateDescription = if (c == selected) "已选择" else "未选择" }) {
-                Box(Modifier.size(32.dp).background(Color(c), CircleShape), contentAlignment = Alignment.Center) {
-                    if (c == selected) Icon(Icons.Outlined.CheckCircle, null, tint = Color.White, modifier = Modifier.size(24.dp))
-
-                }
-            }
         }
     }
 }

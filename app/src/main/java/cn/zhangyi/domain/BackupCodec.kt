@@ -1,105 +1,169 @@
 package cn.zhangyi.domain
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
 import java.time.Instant
-import java.time.LocalDate
 
 object BackupCodec {
     const val MAX_BYTES = 32 * 1024 * 1024
     val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = false; isLenient = false; explicitNulls = true }
+
     fun encode(data: LedgerData, settings: Preferences): String {
         val text = json.encodeToString(Backup(exportedAt = Instant.now().toString(), data = data, settings = settings))
         require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "账本超过32 MiB备份上限，无法导出可恢复文件" }
         return text
     }
+
+    private val valuesKeys = setOf("title", "amount", "currency", "note", "color")
+    private val fieldsKeys = setOf("title", "amount", "note", "noteSet", "color")
+    private val billKeys = setOf("id", "subscriptionId", "scheduleId", "due", "overrides", "retired")
+    private val ruleKeys = setOf("id", "subscriptionId", "effectiveFrom", "values", "cycle", "anchor", "scheduleId")
+    private val settingKeys = setOf("theme", "dynamicColor", "currency")
+
     fun decode(text: String): Backup {
         require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "备份不能超过32 MiB" }
         val root = json.parseToJsonElement(text).jsonObject
-        require(root.keys == setOf("formatVersion", "appVersion", "exportedAt", "data", "settings")) { "备份头字段缺失或不受支持" }
+        expectKeys(root, setOf("formatVersion", "appVersion", "exportedAt", "data", "settings"), "备份头")
+        val version = root.getValue("formatVersion").jsonPrimitive.int
+        require(version == 1 || version == 2) { "备份版本不兼容，仅支持格式1和2" }
+
+        val legacy = version == 1
         val payload = root.getValue("data").jsonObject
-        require(payload.keys == setOf("subscriptions", "rules", "bills", "payments")) { "账本字段缺失" }
-        require(root.getValue("settings").jsonObject.keys == setOf("theme", "dynamicColor", "currency")) { "设置字段缺失" }
-        fun fields(key: String, expected: Set<String>) { payload.getValue(key).jsonArray.forEach { require(it.jsonObject.keys == expected) { "$key 记录字段缺失或不受支持" } } }
-        fields("subscriptions", setOf("id", "recordFrom", "disabledAfter", "archived", "createdAt"))
-        fields("rules", setOf("id", "subscriptionId", "effectiveFrom", "values", "cycle", "anchor", "scheduleId"))
-        fields("bills", setOf("id", "subscriptionId", "scheduleId", "due", "overrides", "snapshot", "retired"))
-        fields("payments", setOf("billId", "paidOn", "actualAmount"))
-        fun valuesFields(element: JsonElement) { require(element.jsonObject.keys == setOf("title", "amount", "currency", "note", "color")) { "账单信息字段缺失" } }
-        payload.getValue("rules").jsonArray.forEach { row ->
-            valuesFields(row.jsonObject.getValue("values"))
-            require(row.jsonObject.getValue("cycle").jsonObject.keys == setOf("unit", "every")) { "周期字段缺失" }
+        expectKeys(payload, setOf("subscriptions", "rules", "bills") + if (legacy) setOf("payments") else emptySet(), "账本")
+        expectKeys(
+            root.getValue("settings"),
+            settingKeys + if (legacy) emptySet() else setOf("reportingCurrency", "recentCurrencies", "customLabelColors"),
+            "设置",
+        )
+        payload.getValue("subscriptions").jsonArray.forEach {
+            expectKeys(it, setOf("id", "recordFrom", "disabledAfter", "archived", "createdAt"), "订阅")
         }
-        payload.getValue("bills").jsonArray.forEach { row ->
-            require(row.jsonObject.getValue("overrides").jsonObject.keys == setOf("title", "amount", "note", "noteSet", "color")) { "单期设置字段缺失" }
-            row.jsonObject.getValue("snapshot").takeIf { it != JsonNull }?.let(::valuesFields)
+        payload.getValue("rules").jsonArray.forEach {
+            expectKeys(it, ruleKeys + if (legacy) emptySet() else setOf("dayOffset", "suppressed", "stopOffset"), "规则")
+            expectKeys(it.jsonObject.getValue("values"), valuesKeys, "订单信息")
+            val cycle = it.jsonObject.getValue("cycle")
+            if (legacy || cycle != JsonNull) expectKeys(cycle, setOf("unit", "every"), "周期")
         }
-        val backup = json.decodeFromJsonElement<Backup>(root)
+        payload.getValue("bills").jsonArray.forEach {
+            expectKeys(it, billKeys + if (legacy) setOf("snapshot") else setOf("originalDue", "paused"), "订单")
+            expectKeys(it.jsonObject.getValue("overrides"), fieldsKeys + if (legacy) emptySet() else setOf("amountSet", "currency"), "单期设置")
+            if (legacy) it.jsonObject.getValue("snapshot").takeIf { snapshot -> snapshot != JsonNull }?.let { snapshot ->
+                expectKeys(snapshot, valuesKeys, "订单快照")
+            }
+        }
+
+        val backup = if (legacy) decodeLegacy(root, payload) else json.decodeFromJsonElement<Backup>(root)
         validate(backup)
         return backup
     }
+
+    private fun expectKeys(element: JsonElement, keys: Set<String>, name: String) {
+        require(element.jsonObject.keys == keys) { "${name}字段缺失或不受支持" }
+    }
+
+    @Serializable
+    internal data class LegacyPayment(val billId: String, val paidOn: String, val actualAmount: Long)
+
+    internal fun legacyBill(row: JsonObject): Pair<Bill, Values?> =
+        json.decodeFromJsonElement<Bill>(JsonObject(row - "snapshot")) to
+            row["snapshot"]?.takeIf { it != JsonNull }?.let { json.decodeFromJsonElement<Values>(it) }
+
+    private fun decodeLegacy(root: JsonObject, payload: JsonObject): Backup {
+        val subscriptions = json.decodeFromJsonElement<List<Subscription>>(payload.getValue("subscriptions"))
+        val rules = json.decodeFromJsonElement<List<Rule>>(payload.getValue("rules"))
+        val rows = payload.getValue("bills").jsonArray.map { legacyBill(it.jsonObject) }
+        val bills = rows.map { it.first }
+        val snapshots = rows.mapNotNull { (bill, frozen) -> frozen?.let { bill.id to it } }.toMap()
+        val payments = payload.getValue("payments").jsonArray.map {
+            expectKeys(it, setOf("billId", "paidOn", "actualAmount"), "旧版付款记录")
+            json.decodeFromJsonElement<LegacyPayment>(it)
+        }
+        require(subscriptions.size <= 10_000 && rules.size <= 100_000 && bills.size <= 250_000 && payments.size <= 250_000) { "数据数量超出安全上限" }
+        unique(bills.map { it.id })
+        unique(payments.map { it.billId })
+        require(snapshots.keys == payments.mapTo(hashSetOf()) { it.billId }) { "旧版付款记录和订单快照不一致" }
+        for (payment in payments) {
+            validDate(payment.paidOn)
+            require(payment.actualAmount in 0..Money.MAX) { "旧版实际金额无效" }
+            Ledger.validateValues(snapshots.getValue(payment.billId))
+        }
+
+        val data = Ledger.normalizeLegacy(LedgerData(subscriptions, rules, bills), snapshots, payments.associate { it.billId to it.actualAmount })
+        return Backup(
+            appVersion = root.getValue("appVersion").jsonPrimitive.content,
+            exportedAt = root.getValue("exportedAt").jsonPrimitive.content,
+            data = data,
+            settings = json.decodeFromJsonElement(root.getValue("settings")),
+        )
+    }
+
+    private fun unique(ids: List<String>) {
+        require(ids.size == ids.toSet().size && ids.none { it.isBlank() || it.length > 240 }) { "标识重复或无效" }
+    }
+
+    private fun validDate(s: String) = Ledger.requireValidDate(date(s)).also { require(it.toString() == s) { "日期无效" } }
+
     fun validate(b: Backup) {
-        require(b.formatVersion == 1) { "备份版本不兼容，仅支持格式1" }
+        require(b.formatVersion == 2) { "备份版本不兼容" }
         require(b.appVersion.isNotBlank() && b.appVersion.length < 100)
         Instant.parse(b.exportedAt)
         require(b.settings.theme in listOf("SYSTEM", "LIGHT", "DARK")) { "主题设置无效" }
         require(b.settings.currency in Money.currencies) { "默认币种无效" }
+        require(b.settings.reportingCurrency == null || b.settings.reportingCurrency in Money.currencies) { "统计币种无效" }
+        val recent = b.settings.recentCurrencies
+        require(recent.distinct().size == recent.size && recent.all { it in Money.currencies }) { "近期币种无效" }
+        val colors = b.settings.customLabelColors
+        require(colors.distinct().size == colors.size && colors.all { it ushr 24 == 0xFF }) { "自定义标签颜色无效" }
+
         val d = b.data
-        require(d.subscriptions.size <= 10000 && d.rules.size <= 100000 && d.bills.size <= 250000 && d.payments.size <= 250000) { "数据数量超出安全上限" }
-        fun unique(ids: List<String>) { require(ids.size == ids.toSet().size && ids.none { it.isBlank() || it.length > 240 }) { "标识重复或无效" } }
-        fun validDate(s: String): LocalDate = date(s).also { require(it.year in 1900..2400 && it.toString() == s) { "日期无效" } }
-        unique(d.subscriptions.map { it.id }); unique(d.rules.map { it.id }); unique(d.bills.map { it.id }); unique(d.payments.map { it.billId })
+        require(d.subscriptions.size <= 10_000 && d.rules.size <= 100_000 && d.bills.size <= 250_000) { "数据数量超出安全上限" }
+        unique(d.subscriptions.map { it.id })
+        unique(d.rules.map { it.id })
+        unique(d.bills.map { it.id })
         val subs = d.subscriptions.associateBy { it.id }
-        val rules = d.rules.groupBy { it.subscriptionId }
-        val bills = d.bills.associateBy { it.id }
-        val payments = d.payments.associateBy { it.billId }
-        d.subscriptions.forEach { s ->
-            validDate(s.recordFrom); validDate(s.createdAt); s.disabledAfter?.let(::validDate)
-            val versions = rules[s.id].orEmpty()
+        val rules = d.rules.groupBy { it.subscriptionId }.mapValues { (_, rows) -> rows.sortedBy { it.effectiveFrom } }
+        for (sub in d.subscriptions) {
+            validDate(sub.recordFrom)
+            validDate(sub.createdAt)
+            sub.disabledAfter?.let(::validDate)
+            val versions = rules[sub.id].orEmpty()
             require(versions.isNotEmpty()) { "订阅缺少默认规则" }
             unique(versions.map { it.effectiveFrom })
-            require(versions.minOf { it.effectiveFrom } <= s.recordFrom) { "规则未覆盖记录起始日期" }
-            // A schedule can have multiple price versions, but its anchor and interval are immutable.
-            versions.groupBy { it.scheduleId }.forEach { (_, rows) -> require(rows.map { it.anchor to it.cycle }.distinct().size == 1) { "同一账期锚点冲突" } }
-            val segments = versions.sortedBy { it.effectiveFrom }.map { it.scheduleId }.fold(mutableListOf<String>()) { acc, id -> acc.apply { if (lastOrNull() != id) add(id) } }
+            require(versions.first().effectiveFrom <= sub.recordFrom) { "规则未覆盖记录起始日期" }
+            require(versions.all { it.values.title == versions.first().values.title && it.values.color == versions.first().values.color }) { "同一订阅的名称和颜色必须一致" }
+            // Versions sharing a schedule keep the original recurrence anchor and interval.
+            versions.groupBy { it.scheduleId }.forEach { (_, rows) ->
+                require(rows.distinctBy { it.anchor to it.cycle }.size == 1) { "同一账期锚点冲突" }
+            }
+            val segments = versions.mapIndexedNotNull { index, rule ->
+                rule.scheduleId.takeIf { index == 0 || versions[index - 1].scheduleId != rule.scheduleId }
+            }
             require(segments.distinct().size == segments.size) { "账期版本顺序冲突" }
         }
-        d.rules.forEach { r ->
-            require(r.subscriptionId in subs) { "规则关联不存在" }
-            require(r.scheduleId.isNotBlank() && r.scheduleId.length <= 100)
-            validDate(r.effectiveFrom); validDate(r.anchor)
-            require(r.cycle.every in 1..10000) { "周期必须为正整数且不超过10000" }
-            Ledger.validateValues(r.values)
+        for (rule in d.rules) {
+            require(rule.subscriptionId in subs) { "规则关联不存在" }
+            require(rule.scheduleId.isNotBlank() && rule.scheduleId.length <= 100) { "账期标识无效" }
+            validDate(rule.effectiveFrom)
+            validDate(rule.anchor)
+            require(rule.cycle == null || rule.cycle.every in 1..10000) { "周期必须为1至10000" }
+            require(rule.dayOffset in -Ledger.maxDayOffset..Ledger.maxDayOffset) { "周期移动超出支持范围" }
+            require(rule.stopOffset in -Ledger.maxDayOffset..Ledger.maxDayOffset) { "周期截止日期超出支持范围" }
+            Ledger.validateValues(rule.values)
         }
-        d.bills.forEach { bill ->
-            val sub = subs[bill.subscriptionId] ?: error("账单订阅关联不存在")
+        for (bill in d.bills) {
+            val sub = subs[bill.subscriptionId] ?: error("订单关联不存在")
             validDate(bill.due)
-            require(bill.due >= sub.recordFrom) { "账单早于记录起始日期" }
-            require(bill.id == "${bill.subscriptionId}:${bill.scheduleId}:${bill.due}") { "账单标识不匹配" }
-            // Old retired schedule IDs can remain after a cycle change, preserving provenance.
-            require(bill.scheduleId.isNotBlank() && bill.scheduleId.length <= 100)
-            Ledger.validateValues(Ledger.defaultValues(d, bill))
-            val p = bill.overrides
-            p.title?.let { require(it.isNotBlank() && it.length <= 120) }
-            p.amount?.let { require(it in 1..Money.MAX) }
-            require(p.note.length <= 5000 && (p.noteSet || p.note.isEmpty()))
-            p.color?.let { require(it in Palette.colors) }
-            bill.snapshot?.let(Ledger::validateValues)
-            require((bill.snapshot != null) == (bill.id in payments)) { "付款记录和信息快照不一致" }
-            require(!bill.retired || bill.id !in payments) { "已付账单不能被替代" }
-            if (!bill.retired && bill.id !in payments) {
-                val r = Ledger.ruleAt(d, bill.subscriptionId, bill.due)
-                require(r.scheduleId == bill.scheduleId) { "账单周期关联无效" }
-                require(r.cycle.dates(date(r.anchor), date(bill.due), date(bill.due)).isNotEmpty()) { "扣款日期不符合周期" }
-                require(sub.disabledAfter == null || bill.due <= sub.disabledAfter) { "停用后存在未付账单" }
-            }
+            validDate(bill.originalDue)
+            require(bill.originalDue >= sub.recordFrom) { "订单早于记录起始日期" }
+            require(!bill.paused || (sub.disabledAfter != null && !bill.retired)) { "暂停订单无效" }
+            require(bill.id == "${bill.subscriptionId}:${bill.scheduleId}:${bill.originalDue}") { "订单标识不匹配" }
+            require(bill.scheduleId.isNotBlank() && bill.scheduleId.length <= 100) { "账期标识无效" }
+            val patch = bill.overrides
+            require(patch.title == null && patch.color == null) { "单期订单的名称和颜色继承订阅" }
+            require(patch.note.length <= 5000 && (patch.noteSet || patch.note.isEmpty())) { "单期备注无效" }
+            val rule = rules.getValue(sub.id).last { it.effectiveFrom <= bill.originalDue }
+            Ledger.validateValues(patch.apply(rule.values))
         }
-        d.payments.forEach { p ->
-            require(p.billId in bills) { "付款账单关联不存在" }
-            validDate(p.paidOn)
-            require(p.actualAmount in 0..Money.MAX) { "实际金额无效" }
-        }
-        // Ensure aggregates cannot overflow before committing an import.
-        Ledger.totals(Ledger.views(d))
     }
 }

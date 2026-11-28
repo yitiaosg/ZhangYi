@@ -27,12 +27,25 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
         if (busy.value) return
         viewModelScope.launch {
             busy.value = true
-            try { repository.update { Ledger.generate(action(it), maxOf(YearMonth.now().plusMonths(1).atEndOfMonth(), it.bills.maxOfOrNull { b -> date(b.due) } ?: LocalDate.now())) }; tell(message); onDone() }
+            try {
+                repository.update { Ledger.generate(action(it), YearMonth.now().plusMonths(1).atEndOfMonth()) }
+                tell(message)
+                onDone()
+            }
             catch (e: Exception) { tell(e.message ?: "操作失败，原数据已保留") }
             finally { busy.value = false }
         }
     }
-    fun setPreferences(p: Preferences) { viewModelScope.launch { runCatching { repository.setPreferences(p) }.onFailure { tell("设置保存失败：${it.message}") } } }
+    fun updatePreferences(transform: (Preferences) -> Preferences) {
+        viewModelScope.launch {
+            runCatching { repository.updatePreferences(transform) }
+                .onFailure { tell("设置保存失败：${it.message}") }
+        }
+    }
+    fun rememberCurrency(currency: String) = updatePreferences { it.withRecentCurrency(currency) }
+    fun rememberLabelColor(color: Int) = updatePreferences { preferences ->
+        preferences.copy(customLabelColors = (listOf(color) + preferences.customLabelColors).distinct())
+    }
     suspend fun export(): String = repository.backup()
     suspend fun restore(backup: Backup): Boolean {
         busy.value = true

@@ -18,14 +18,13 @@ class LedgerRepository(private val db: ZhangYiDatabase, private val preferences:
     val settings: Flow<Preferences> = combine(preferences.flow, dao.observePendingPreferences()) { p, pending -> pending?.let { json.decodeFromString<Preferences>(it.payload) } ?: p }
 
     suspend fun read(): LedgerData = db.withTransaction {
-        LedgerData(dao.subscriptions().map { json.decodeFromString(it.payload) }, dao.rules().map { json.decodeFromString(it.payload) }, dao.bills().map { json.decodeFromString(it.payload) }, dao.payments().map { json.decodeFromString(it.payload) })
+        LedgerData(dao.subscriptions().map { json.decodeFromString(it.payload) }, dao.rules().map { json.decodeFromString(it.payload) }, dao.bills().map { json.decodeFromString(it.payload) })
     }
     private suspend fun write(d: LedgerData) {
-        dao.clearPayments(); dao.clearBills(); dao.clearRules(); dao.clearSubscriptions()
+        dao.clearBills(); dao.clearRules(); dao.clearSubscriptions()
         dao.insertSubscriptions(d.subscriptions.map { SubscriptionRow(it.id, json.encodeToString(it)) })
         dao.insertRules(d.rules.map { RuleRow(it.id, it.subscriptionId, it.effectiveFrom, json.encodeToString(it)) })
         dao.insertBills(d.bills.map { BillRow(it.id, it.subscriptionId, it.due, json.encodeToString(it)) })
-        dao.insertPayments(d.payments.map { PaymentRow(it.billId, json.encodeToString(it)) })
     }
     suspend fun update(action: (LedgerData) -> LedgerData) = withContext(Dispatchers.IO) {
         lock.withLock { db.withTransaction { val old = read(); val next = action(old); if (next != old) write(next) } }
@@ -49,9 +48,13 @@ class LedgerRepository(private val db: ZhangYiDatabase, private val preferences:
         } catch (_: java.io.IOException) { /* Settings remain available via journal and are retried next launch/edit. */ }
     }
     suspend fun initialize() = withContext(Dispatchers.IO) { lock.withLock { replayPreferences() } }
-    suspend fun setPreferences(p: Preferences) = withContext(Dispatchers.IO) {
+    suspend fun setPreferences(p: Preferences) = updatePreferences { p }
+
+    suspend fun updatePreferences(update: (Preferences) -> Preferences) = withContext(Dispatchers.IO) {
         lock.withLock {
-            db.withTransaction { dao.stagePreferences(PreferenceRestore(payload = json.encodeToString(p))) }
+            val current = settings.first()
+            val next = update(current)
+            if (current != next) db.withTransaction { dao.stagePreferences(PreferenceRestore(payload = json.encodeToString(next))) }
             replayPreferences()
         }
     }
