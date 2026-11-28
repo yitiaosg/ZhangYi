@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +60,7 @@ fun CalendarScreen(
     today: LocalDate,
     ensureMonth: (YearMonth) -> Unit,
     onBill: (BillView) -> Unit,
-    reportingCurrency: String? = null
+    onAdd: (LocalDate) -> Unit
 ) {
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var selectedText by rememberSaveable { mutableStateOf(today.toString()) }
@@ -83,11 +85,16 @@ fun CalendarScreen(
                 }) { Text("回到今天") }
             })
         },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { onAdd(selected) }) {
+                Icon(Icons.Outlined.Add, contentDescription = "为所选日期新增订单")
+            }
+        },
         contentWindowInsets = PageInsets
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -106,7 +113,6 @@ fun CalendarScreen(
                 }
                 MonthGrid(month, today, selected, grouped) { selectedText = it.toString() }
             }
-            item { ExpenseSummaryCard("当月支出", monthly, reportingCurrency) }
             item { Text(selected.format(DayFormat), style = MaterialTheme.typography.titleMedium) }
             if (daily.isEmpty()) item { EmptyState("当天没有订单", "选择有颜色标记的日期查看订单。") }
             items(daily, key = { it.bill.id }) { order -> BillCard(order, today, { onBill(order) }) }

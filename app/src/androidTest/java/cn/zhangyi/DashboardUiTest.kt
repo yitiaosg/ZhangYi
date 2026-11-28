@@ -33,10 +33,12 @@ class DashboardUiTest {
         val today = LocalDate.of(2026, 11, 28)
         var data = LedgerData()
         listOf(
-            Triple("历史订单", today.minusDays(1), ""),
+            Triple("历史订单", today.minusMonths(1), ""),
             Triple("今天的提醒", today, "去取书"),
             Triple("明天的订单", today.plusDays(1), ""),
-            Triple("后天的订单", today.plusDays(2), "")
+            Triple("后天的订单", today.plusDays(2), ""),
+            Triple("下月的订单", today.plusDays(3), ""),
+            Triple("以后月份的订单", today.plusMonths(2), "")
         ).forEach { (title, due, note) ->
             data = Ledger.add(data, Values(title, null, note = note, color = Palette.colors.first()), null, due, true, true, today)
         }
@@ -54,6 +56,9 @@ class DashboardUiTest {
         assertTrue(indexOf("明天的订单") < indexOf("后天的订单"))
         assertTrue(indexOf("后天的订单") < indexOf("今天的提醒"))
         assertTrue(indexOf("今天的提醒") < indexOf("历史订单"))
+        assertEquals(-1, indexOf("下月的订单"))
+        assertEquals(-1, indexOf("以后月份的订单"))
+        compose.onNodeWithText("下月预计支出").assertDoesNotExist()
 
         list.performScrollToNode(hasText("搜索订单"))
         val search = compose.onNodeWithText("搜索订单")

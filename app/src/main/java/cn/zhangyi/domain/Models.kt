@@ -143,7 +143,7 @@ data class Preferences(
 data class LedgerData(val subscriptions: List<Subscription> = emptyList(), val rules: List<Rule> = emptyList(), val bills: List<Bill> = emptyList())
 
 @Serializable
-data class Backup(val formatVersion: Int = 2, val appVersion: String = "1.1.0", val exportedAt: String, val data: LedgerData, val settings: Preferences)
+data class Backup(val formatVersion: Int = 2, val appVersion: String = "1.1.1", val exportedAt: String, val data: LedgerData, val settings: Preferences)
 
 enum class OrderScope { ONE, FOLLOWING, FUTURE, ALL, SELECTED }
 

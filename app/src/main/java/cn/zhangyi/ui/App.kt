@@ -68,19 +68,25 @@ fun ZhangYiApp(vm: LedgerViewModel) {
                         DashboardScreen(views, today, { nav.navigate("new") }, onBill, prefs, vm::rememberCurrency)
                     }
                     composable("calendar") {
-                        CalendarScreen(views, today, vm::ensureMonth, onBill, prefs.reportingCurrency)
+                        CalendarScreen(views, today, vm::ensureMonth, onBill) { selected ->
+                            nav.navigate("new?date=$selected")
+                        }
                     }
                     composable("subscriptions") {
                         SubscriptionsScreen(data, views, today, prefs, { nav.navigate("new?recurring=true") }, onSubscription)
                     }
                     composable("settings") { SettingsScreen(vm, prefs, data) }
                     composable(
-                        "new?recurring={recurring}",
-                        arguments = listOf(navArgument("recurring") { type = NavType.BoolType; defaultValue = false })
+                        "new?recurring={recurring}&date={date}",
+                        arguments = listOf(
+                            navArgument("recurring") { type = NavType.BoolType; defaultValue = false },
+                            navArgument("date") { type = NavType.StringType; nullable = true; defaultValue = null }
+                        )
                     ) { e ->
                         SubscriptionForm(
                             data, prefs, null, today, busy, back, vm::change, vm::rememberCurrency,
                             startRecurring = e.arguments?.getBoolean("recurring") == true,
+                            startDate = e.arguments?.getString("date")?.let(::date) ?: today,
                             onLabelColorAdded = vm::rememberLabelColor
                         )
                     }

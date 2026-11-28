@@ -27,10 +27,11 @@ class CalendarUiTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.5f)) {
-                ZhangYiTheme(Preferences("DARK", false)) { CalendarScreen(views, today, {}, { opened = it }) }
+                ZhangYiTheme(Preferences("DARK", false)) { CalendarScreen(views, today, {}, { opened = it }, {}) }
             }
         }
         compose.onNodeWithText("+3").assertExists()
+        compose.onNodeWithText("当月支出").assertDoesNotExist()
         compose.onNodeWithContentDescription("$today，今天，5笔订单").performClick()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("同日4"))
         compose.onNodeWithText("同日4").assertIsDisplayed().performClick()

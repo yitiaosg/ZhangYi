@@ -121,15 +121,15 @@ fun DashboardScreen(
     var sortOpen by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val month = YearMonth.from(today)
+    val lastDay = month.atEndOfMonth().toString()
     val current = remember(views, month) { Ledger.month(views, month) }
-    val next = remember(views, month) { Ledger.month(views, month.plusMonths(1)) }
     val filtered = dateFilter != OrderDateFilter.ALL || amountFilter != OrderAmountFilter.ALL || currencyFilter != null
     val comparisonCurrency = prefs.reportingCurrency ?: prefs.currency
     val orders = remember(views, today, search, dateFilter, amountFilter, currencyFilter, sort, comparisonCurrency) {
         val keyword = search.trim()
         views.filter { view ->
             val values = view.values
-            dateFilter.includes(view.hasArrived(today)) && amountFilter.includes(values.amount) &&
+            view.bill.due <= lastDay && dateFilter.includes(view.hasArrived(today)) && amountFilter.includes(values.amount) &&
                 (currencyFilter == null || (values.amount != null && values.currency == currencyFilter)) &&
                 (keyword.isEmpty() || values.title.contains(keyword, ignoreCase = true) ||
                     values.note.contains(keyword, ignoreCase = true) || view.bill.due.contains(keyword) ||
@@ -141,7 +141,7 @@ fun DashboardScreen(
             PageBar("账易", actions = {
                 InfoAction(
                     "看板说明",
-                    "未到日期的订单默认从早到晚排列。已到日期（含今天）的订单以浅色放在底部，最近的在前。点击任何订单都可以修改或删除。\n\n" +
+                    "看板显示本月和更早的订单。未来月份的订单可在日历中查看。未到日期的订单默认从早到晚排列，已到日期（含今天）的订单以浅色放在底部，最近的在前。点击任何订单都可以修改或删除。\n\n" +
                         "可以按名称、备注、日期或币种搜索。按金额排序时以汇总币种换算比较，未选择汇总币种时按默认币种比较。"
                 )
             })
@@ -158,7 +158,6 @@ fun DashboardScreen(
         ) {
             item { Text(month.format(MonthFormat), style = MaterialTheme.typography.titleLarge) }
             item { ExpenseSummaryCard("本月支出", current, prefs.reportingCurrency) }
-            item { ExpenseSummaryCard("下月预计支出", next, prefs.reportingCurrency, compact = true) }
             item {
                 OutlinedTextField(
                     value = search,

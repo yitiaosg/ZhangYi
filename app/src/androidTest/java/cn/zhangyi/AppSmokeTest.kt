@@ -26,6 +26,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.time.YearMonth
 
 @RunWith(AndroidJUnit4::class)
 class AppSmokeTest {
@@ -62,6 +63,27 @@ class AppSmokeTest {
         compose.onNodeWithText("搜索名称或备注").assertExists()
         compose.onNodeWithText("设置").performClick()
         compose.onNodeWithText("导出完整JSON备份").performScrollTo().assertExists()
+    }
+
+    @Test fun calendarCreatesOrderForSelectedDate() {
+        val selected = YearMonth.now().plusMonths(1).atDay(7)
+        val name = "从日历添加的订单"
+        compose.onNodeWithText("日历").performClick()
+        compose.onNodeWithContentDescription("下个月").performClick()
+        compose.onNodeWithContentDescription("$selected，0笔订单").performClick()
+        compose.onNodeWithContentDescription("为所选日期新增订单").performClick()
+
+        compose.onNodeWithText("订单日期：$selected").assertExists()
+        compose.onNodeWithText("周期").performClick()
+        compose.onNodeWithText("首次日期：$selected").assertExists()
+        compose.onNodeWithText("单次").performClick()
+        compose.onNodeWithText("名称").performTextInput(name)
+        compose.onNodeWithText("保存订单").performScrollTo().performClick()
+
+        waitForLedger { orders -> orders.any { it.values.title == name && it.bill.due == selected.toString() } }
+        waitForText("订单日历")
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(name))
+        compose.onNodeWithText(name).assertIsDisplayed()
     }
 
     @Test fun customScopeEditsOnlyCheckedPastAndFutureOrders() {

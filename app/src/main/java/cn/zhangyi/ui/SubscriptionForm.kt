@@ -79,10 +79,11 @@ fun SubscriptionForm(
     change: ChangeAction,
     onCurrencyUsed: (String) -> Unit = {},
     startRecurring: Boolean = false,
+    startDate: LocalDate = today,
     onLabelColorAdded: (Int) -> Unit = {}
 ) {
     if (id == null) {
-        CreateOrderForm(data, prefs, today, busy, back, change, onCurrencyUsed, startRecurring, onLabelColorAdded)
+        CreateOrderForm(data, prefs, today, busy, back, change, onCurrencyUsed, startRecurring, startDate, onLabelColorAdded)
     } else {
         EditScheduleForm(data, id, today, busy, back, change)
     }
@@ -98,11 +99,12 @@ private fun CreateOrderForm(
     change: ChangeAction,
     onCurrencyUsed: (String) -> Unit,
     startRecurring: Boolean,
+    startDate: LocalDate,
     onLabelColorAdded: (Int) -> Unit
 ) {
     val initialCurrency = rememberSaveable { prefs.currency }
     val initialColor = rememberSaveable { Palette.choose(data, today) }
-    val initialDate = rememberSaveable { today.toString() }
+    val initialDate = rememberSaveable { startDate.toString() }
     var recurring by rememberSaveable { mutableStateOf(startRecurring) }
     var title by rememberSaveable { mutableStateOf("") }
     var amount by rememberSaveable { mutableStateOf("") }

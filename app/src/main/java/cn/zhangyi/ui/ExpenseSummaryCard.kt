@@ -27,14 +27,13 @@ internal val expenseInfo = "月度支出按订单日期归入相应月份，汇�
 fun ExpenseSummaryCard(
     title: String,
     views: List<BillView>,
-    reportingCurrency: String?,
-    compact: Boolean = false
+    reportingCurrency: String?
 ) {
     val totals = remember(views) { Ledger.totals(views) }
     val converted = remember(totals, reportingCurrency) {
         reportingCurrency?.let { ExchangeRates.total(totals, it) }
     }
-    val totalStyle = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
+    val totalStyle = MaterialTheme.typography.headlineMedium
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
