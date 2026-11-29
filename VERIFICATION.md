@@ -1,5 +1,12 @@
 # 验证记录
 
+## v1.2.1 · 2026-11-29
+
+- 38 项单元测试通过。Release Lint 报告 0 项错误和 13 条依赖更新提示。 [构建检查](https://github.com/yitiaosg/ZhangYi/actions/runs/46271909241)
+- Android 15 模拟器通过 16 项测试。界面测试对比了底栏与开关在按住前后和松手后的像素，确认页面延伸到悬浮底栏下方，新增按钮位于底栏上方。 [模拟器测试](https://github.com/yitiaosg/ZhangYi/actions/runs/46271875404)
+- 正式 APK 包名为 `cn.zhangyi`，版本为 1.2.1（versionCode 5）。v2、v3 签名、16 KiB 对齐与版本信息通过校验，签名证书与 v1.2.0 一致。
+- 从公开地址重新下载的 APK 与本地签名包逐字节一致，SHA-256 校验通过。 [发布附件](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.1)
+
 ## v1.2.0 · 2026-11-29
 
 - 38 项单元测试通过，覆盖以美元为基准的汇率校准、跨币种换算、分类与手动汇率的备份，以及旧版备份兼容。
