@@ -48,8 +48,9 @@ import androidx.compose.ui.util.lerp
 @Composable
 internal fun LiquidTabBar(labels: List<String>, icons: List<ImageVector>, selected: Int, onSelect: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    val press by glassPressProgress(interaction)
+    val interactions = remember(labels.size) { List(labels.size) { MutableInteractionSource() } }
+    val pressed = interactions.map { it.collectIsPressedAsState().value }.any { it }
+    val press by glassPressProgress(pressed)
     val position by animateFloatAsState(
         selected.toFloat(),
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
@@ -85,7 +86,7 @@ internal fun LiquidTabBar(labels: List<String>, icons: List<ImageVector>, select
                 Column(
                     Modifier.weight(1f).height(60.dp).clip(CircleShape).selectable(
                         selected = active,
-                        interactionSource = interaction,
+                        interactionSource = interactions[index],
                         indication = LocalIndication.current,
                         role = Role.Tab,
                         onClick = { onSelect(index) },
@@ -108,7 +109,8 @@ internal fun LiquidSwitch(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val colors = MaterialTheme.colorScheme
-    val press by glassPressProgress(interaction)
+    val pressed by interaction.collectIsPressedAsState()
+    val press by glassPressProgress(pressed)
     val fraction by animateFloatAsState(
         if (checked) 1f else 0f,
         spring(dampingRatio = Spring.DampingRatioNoBouncy),
@@ -144,14 +146,12 @@ internal fun LiquidSwitch(
 }
 
 @Composable
-private fun glassPressProgress(interaction: MutableInteractionSource): State<Float> {
-    val pressed by interaction.collectIsPressedAsState()
-    return animateFloatAsState(
+private fun glassPressProgress(pressed: Boolean): State<Float> =
+    animateFloatAsState(
         if (pressed) 1f else 0f,
         tween(durationMillis = if (pressed) 150 else 210),
         label = "玻璃按压",
     )
-}
 
 @Composable
 private fun GlassSurface(modifier: Modifier, top: Color, bottom: Color, opacity: Float) {

@@ -67,6 +67,7 @@ fun ZhangYiApp(vm: LedgerViewModel) {
             val swipe = if (rootIndex >= 0 && ready && fatal == null) {
                 Modifier.horizontalPageSwipe { selectRoot(rootIndex + it) }
             } else Modifier
+            // Scroll ends and action buttons leave room for the dock that overlays the screen.
             val dockClearance = padding.calculateBottomPadding()
             Box(Modifier.fillMaxSize().then(swipe)) {
                 if (!ready || fatal != null) {
