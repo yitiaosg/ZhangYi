@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.zhangyi.domain.BillView
 import cn.zhangyi.domain.ExchangeRates
@@ -109,7 +110,8 @@ fun DashboardScreen(
     onAdd: () -> Unit,
     onBill: (BillView) -> Unit,
     prefs: Preferences,
-    onCurrencyUsed: (String) -> Unit
+    onCurrencyUsed: (String) -> Unit,
+    dockClearance: Dp = 0.dp,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var dateFilter by rememberSaveable { mutableStateOf(OrderDateFilter.ALL) }
@@ -148,13 +150,18 @@ fun DashboardScreen(
             })
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("新增订单") })
+            ExtendedFloatingActionButton(
+                onClick = onAdd,
+                icon = { Icon(Icons.Outlined.Add, null) },
+                text = { Text("新增订单") },
+                modifier = Modifier.padding(bottom = dockClearance),
+            )
         },
         contentWindowInsets = PageInsets
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp + dockClearance),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { Text(month.format(MonthFormat), style = MaterialTheme.typography.titleLarge) }

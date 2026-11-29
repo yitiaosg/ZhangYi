@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.zhangyi.domain.*
 import java.math.BigDecimal
@@ -60,7 +61,8 @@ fun SubscriptionsScreen(
     today: LocalDate,
     prefs: Preferences,
     onAdd: () -> Unit,
-    onDetail: (String) -> Unit
+    onDetail: (String) -> Unit,
+    dockClearance: Dp = 0.dp,
 ) {
     val comparisonCurrency = prefs.reportingCurrency ?: prefs.currency
     var search by rememberSaveable { mutableStateOf("") }
@@ -148,15 +150,18 @@ fun SubscriptionsScreen(
             })
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAdd, text = { Text("新增订阅") }, icon = {
-                Icon(Icons.Outlined.Add, contentDescription = null)
-            })
+            ExtendedFloatingActionButton(
+                onClick = onAdd,
+                text = { Text("新增订阅") },
+                icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                modifier = Modifier.padding(bottom = dockClearance),
+            )
         },
         contentWindowInsets = PageInsets
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp + dockClearance),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {

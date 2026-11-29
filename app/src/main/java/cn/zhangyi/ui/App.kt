@@ -67,7 +67,8 @@ fun ZhangYiApp(vm: LedgerViewModel) {
             val swipe = if (rootIndex >= 0 && ready && fatal == null) {
                 Modifier.horizontalPageSwipe { selectRoot(rootIndex + it) }
             } else Modifier
-            Box(Modifier.fillMaxSize().padding(padding).then(swipe)) {
+            val dockClearance = padding.calculateBottomPadding()
+            Box(Modifier.fillMaxSize().then(swipe)) {
                 if (!ready || fatal != null) {
                     Scaffold(topBar = { PageBar("账易") }, contentWindowInsets = PageInsets) { inset ->
                         Column(Modifier.padding(inset)) {
@@ -77,19 +78,20 @@ fun ZhangYiApp(vm: LedgerViewModel) {
                     }
                 } else NavHost(nav, startDestination = "dashboard") {
                     composable("dashboard") {
-                        DashboardScreen(views, today, { nav.navigate("new") }, onBill, prefs, vm::rememberCurrency)
+                        DashboardScreen(views, today, { nav.navigate("new") }, onBill, prefs, vm::rememberCurrency, dockClearance)
                     }
                     composable("calendar") {
                         CalendarScreen(
                             views, today, vm::ensureMonth, onBill,
                             onAdd = { selected -> nav.navigate("new?date=$selected") },
                             groupByCategory = prefs.groupByCategory,
+                            dockClearance = dockClearance,
                         )
                     }
                     composable("subscriptions") {
-                        SubscriptionsScreen(data, views, today, prefs, { nav.navigate("new?recurring=true") }, onSubscription)
+                        SubscriptionsScreen(data, views, today, prefs, { nav.navigate("new?recurring=true") }, onSubscription, dockClearance)
                     }
-                    composable("settings") { SettingsScreen(vm, prefs, data) }
+                    composable("settings") { SettingsScreen(vm, prefs, data, dockClearance) }
                     composable(
                         "new?recurring={recurring}&date={date}",
                         arguments = listOf(

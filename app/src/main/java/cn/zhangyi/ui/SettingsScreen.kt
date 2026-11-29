@@ -4,6 +4,8 @@ package cn.zhangyi.ui
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -16,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.zhangyi.BuildConfig
 import cn.zhangyi.domain.*
@@ -25,7 +28,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 @Composable
-fun SettingsScreen(vm: LedgerViewModel, prefs: Preferences, data: LedgerData) {
+fun SettingsScreen(vm: LedgerViewModel, prefs: Preferences, data: LedgerData, dockClearance: Dp = 0.dp) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var chooseExport by rememberSaveable { mutableStateOf(false) }
@@ -79,7 +82,8 @@ fun SettingsScreen(vm: LedgerViewModel, prefs: Preferences, data: LedgerData) {
 
     Scaffold(topBar = { PageBar("设置") }, contentWindowInsets = PageInsets) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(bottom = dockClearance).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("外观", style = MaterialTheme.typography.titleMedium)
@@ -190,11 +194,15 @@ fun SettingsScreen(vm: LedgerViewModel, prefs: Preferences, data: LedgerData) {
 
 @Composable
 private fun SettingsToggle(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
-        trailingContent = { LiquidSwitch(checked, null) },
-        modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
+        trailingContent = { LiquidSwitch(checked, null, interaction) },
+        modifier = Modifier.toggleable(
+            checked, interactionSource = interaction, indication = LocalIndication.current,
+            role = Role.Switch, onValueChange = onChange,
+        ),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }

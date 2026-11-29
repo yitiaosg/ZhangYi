@@ -11,8 +11,12 @@ import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -39,10 +43,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 
 @Composable
 internal fun LiquidTabBar(labels: List<String>, icons: List<ImageVector>, selected: Int, onSelect: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val press by glassPressProgress(interaction)
     val position by animateFloatAsState(
         selected.toFloat(),
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
@@ -55,7 +62,12 @@ internal fun LiquidTabBar(labels: List<String>, icons: List<ImageVector>, select
             .shadow(7.dp, CircleShape).clip(CircleShape).height(60.dp).selectableGroup(),
         contentAlignment = Alignment.CenterStart,
     ) {
-        GlassSurface(Modifier.matchParentSize(), lerp(colors.surfaceContainerHigh, colors.primaryContainer, 0.18f), colors.surfaceContainer)
+        GlassSurface(
+            Modifier.matchParentSize(),
+            lerp(colors.surfaceContainerHigh, colors.primaryContainer, 0.18f),
+            colors.surfaceContainer,
+            opacity = lerp(0.91f, 0.37f, press),
+        )
         val width = (maxWidth - 8.dp) / labels.size
         GlassSurface(
             Modifier.padding(start = 4.dp).offset {
@@ -64,6 +76,7 @@ internal fun LiquidTabBar(labels: List<String>, icons: List<ImageVector>, select
                 .size(width, 50.dp),
             lerp(colors.primaryContainer, colors.surface, 0.24f),
             colors.primaryContainer,
+            opacity = lerp(0.94f, 0.47f, press),
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
             labels.forEachIndexed { index, label ->
@@ -71,7 +84,11 @@ internal fun LiquidTabBar(labels: List<String>, icons: List<ImageVector>, select
                 val tint = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant
                 Column(
                     Modifier.weight(1f).height(60.dp).clip(CircleShape).selectable(
-                        selected = active, role = Role.Tab, onClick = { onSelect(index) },
+                        selected = active,
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        role = Role.Tab,
+                        onClick = { onSelect(index) },
                     ),
                     verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -85,8 +102,13 @@ internal fun LiquidTabBar(labels: List<String>, icons: List<ImageVector>, select
 }
 
 @Composable
-internal fun LiquidSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
+internal fun LiquidSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+) {
     val colors = MaterialTheme.colorScheme
+    val press by glassPressProgress(interaction)
     val fraction by animateFloatAsState(
         if (checked) 1f else 0f,
         spring(dampingRatio = Spring.DampingRatioNoBouncy),
@@ -95,7 +117,13 @@ internal fun LiquidSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
     Box(
         Modifier.size(58.dp, 48.dp).then(
             if (onCheckedChange == null) Modifier
-            else Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange),
+            else Modifier.toggleable(
+                checked,
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            ),
         ),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -103,18 +131,30 @@ internal fun LiquidSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
             Modifier.size(58.dp, 29.dp),
             lerp(colors.surfaceContainerHighest, colors.primary, fraction),
             lerp(colors.surfaceContainerHigh, colors.primary, fraction),
+            opacity = lerp(1f, 0.38f, press),
         )
         GlassSurface(
             Modifier.offset { IntOffset((3.dp + 25.dp * fraction).roundToPx(), 0) }
                 .size(27.dp, 23.dp).shadow(2.dp, CircleShape),
             lerp(colors.surface, Color.White, 0.8f),
             lerp(colors.surface, Color.White, 0.57f),
+            opacity = lerp(1f, 0.68f, press),
         )
     }
 }
 
 @Composable
-private fun GlassSurface(modifier: Modifier, top: Color, bottom: Color) {
+private fun glassPressProgress(interaction: MutableInteractionSource): State<Float> {
+    val pressed by interaction.collectIsPressedAsState()
+    return animateFloatAsState(
+        if (pressed) 1f else 0f,
+        tween(durationMillis = if (pressed) 150 else 210),
+        label = "玻璃按压",
+    )
+}
+
+@Composable
+private fun GlassSurface(modifier: Modifier, top: Color, bottom: Color, opacity: Float) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     val hardware = LocalView.current.isHardwareAccelerated
     val effect = remember(size, hardware) {
@@ -128,7 +168,9 @@ private fun GlassSurface(modifier: Modifier, top: Color, bottom: Color) {
     ) {
         Box(
             Modifier.matchParentSize().graphicsLayer { renderEffect = effect }
-                .background(Brush.linearGradient(listOf(top, lerp(top, bottom, 0.28f), bottom))),
+                .background(Brush.linearGradient(listOf(top, lerp(top, bottom, 0.28f), bottom).map {
+                    it.copy(alpha = it.alpha * opacity)
+                })),
         )
     }
 }

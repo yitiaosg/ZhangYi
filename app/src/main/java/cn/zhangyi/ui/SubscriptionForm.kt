@@ -3,6 +3,8 @@
 package cn.zhangyi.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +25,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -339,10 +340,14 @@ private fun CycleField(cycle: Cycle, onChange: (Cycle) -> Unit) {
 
 @Composable
 private fun EndDateField(enabled: Boolean, value: LocalDate, onToggle: (Boolean) -> Unit, onChange: (LocalDate) -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     ListItem(
         headlineContent = { Text("设置结束日期") },
-        trailingContent = { LiquidSwitch(checked = enabled, onCheckedChange = null) },
-        modifier = Modifier.toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
+        trailingContent = { LiquidSwitch(checked = enabled, onCheckedChange = null, interaction = interaction) },
+        modifier = Modifier.toggleable(
+            enabled, interactionSource = interaction, indication = LocalIndication.current,
+            role = Role.Switch, onValueChange = onToggle,
+        ),
     )
     if (enabled) DateField("结束日期", value, onChange)
 }

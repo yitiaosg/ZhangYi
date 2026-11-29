@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.zhangyi.domain.BillView
 import cn.zhangyi.domain.Ledger
@@ -61,6 +62,7 @@ fun CalendarScreen(
     onBill: (BillView) -> Unit,
     onAdd: (LocalDate) -> Unit,
     groupByCategory: Boolean = false,
+    dockClearance: Dp = 0.dp,
 ) {
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var selectedText by rememberSaveable { mutableStateOf(today.toString()) }
@@ -87,7 +89,7 @@ fun CalendarScreen(
             })
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { onAdd(selected) }) {
+            FloatingActionButton(onClick = { onAdd(selected) }, modifier = Modifier.padding(bottom = dockClearance)) {
                 Icon(Icons.Outlined.Add, contentDescription = "为所选日期新增订单")
             }
         },
@@ -95,7 +97,7 @@ fun CalendarScreen(
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp + dockClearance),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {

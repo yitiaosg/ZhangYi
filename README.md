@@ -18,14 +18,15 @@
 
 支持 **Android 8.0 及以上**（minSdk 26）。
 
-- **最新版 v1.2.0**（versionCode 4）沿用 v1.1.x 的发布签名，可从 v1.1.0 或 v1.1.1 直接覆盖安装。 [下载 APK](https://github.com/yitiaosg/ZhangYi/releases/download/v1.2.0/zhangyi-v1.2.0.apk) · [发布说明与校验文件](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.0)
+- **最新版 v1.2.1**（versionCode 5）沿用 v1.1.x 的发布签名，可从 v1.1.0、v1.1.1 或 v1.2.0 直接覆盖安装。 [下载 APK](https://github.com/yitiaosg/ZhangYi/releases/download/v1.2.1/zhangyi-v1.2.1.apk) · [发布说明与校验文件](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.1)
+- **v1.2.0** 提供初版玻璃组件与汇率校准。 [v1.2.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.0)
 - **v1.1.1** 提供上一版的签名 APK。 [v1.1.1 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.1)
 - **v1.1.0** 提供上一版的签名 APK。 [v1.1.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.0)
 - **v1.0.0** 是使用旧签名的历史版本。 [v1.0.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.0.0)
 
 ### 从 v1.0.0 迁移
 
-原发布密钥已丢失，v1.1.0 起使用新签名。Android 覆盖安装要求签名一致，已有 v1.0.0 的用户请在旧版设置导出完整 JSON 备份，保存到应用外并确认可访问后再卸载旧版。安装 v1.2.0 后，在设置中导入备份并恢复所选内容。旧付款的实际金额会迁移为订单金额，沿用原订单日期。首次安装可直接使用 v1.2.0 APK。
+原发布密钥已丢失，v1.1.0 起使用新签名。Android 覆盖安装要求签名一致，已有 v1.0.0 的用户请在旧版设置导出完整 JSON 备份，保存到应用外并确认可访问后再卸载旧版。安装 v1.2.1 后，在设置中导入备份并恢复所选内容。旧付款的实际金额会迁移为订单金额，沿用原订单日期。首次安装可直接使用 v1.2.1 APK。
 
 ### 体验开发版本
 
@@ -79,5 +80,5 @@ v1.2.0 通过了 38 项单元测试和 Release Lint，Android 11 与 Android 15 
 
 **本项目由 OpenAI Codex 辅助开发。** 第三方依赖仍保留各自许可，不因本项目采用 MIT 而重新许可；完整清单、兼容性说明及版权声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-- **AndroidLiquidGlass（Apache-2.0）**。底部栏目和开关适配了项目的圆角折射着色器与弹性动效。Android 13 及以上支持硬件折射效果，更早的版本使用渐变玻璃样式。 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
+- **AndroidLiquidGlass（Apache-2.0）**。悬浮底栏和开关适配了项目的圆角折射着色器与弹性动效。按住时玻璃底色渐透，松手后恢复。Android 13 及以上支持硬件折射效果，更早的版本使用渐变玻璃样式。 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
 - **prism_ui（GPL-3.0）**。币种菜单参考其分组列表、圆角菜单和勾选样式，使用 Jetpack Compose 独立实现。 [chen08209/prism_ui](https://github.com/chen08209/prism_ui)

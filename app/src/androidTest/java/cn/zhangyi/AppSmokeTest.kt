@@ -25,6 +25,7 @@ import cn.zhangyi.domain.Values
 import cn.zhangyi.ui.MonthFormat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +41,15 @@ class AppSmokeTest {
     @Before fun reset() {
         runBlocking { repository.update { LedgerData() } }
         waitForText("本月支出")
+    }
+
+    @Test fun floatingDockOverlaysDashboardAndLeavesAddButtonAboveIt() {
+        val dock = compose.onNodeWithText("看板").fetchSemanticsNode().boundsInRoot
+        val list = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        val add = compose.onNodeWithText("新增订单", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+        assertTrue(list.bottom > dock.bottom)
+        assertTrue(add.bottom < dock.top)
     }
 
     @Test fun createAndEditStandaloneReminderThenNavigateMainTabs() {
