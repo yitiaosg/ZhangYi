@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
@@ -57,7 +58,9 @@ internal fun LiquidTabBar(labels: List<String>, icons: List<ImageVector>, select
         GlassSurface(Modifier.matchParentSize(), lerp(colors.surfaceContainerHigh, colors.primaryContainer, 0.18f), colors.surfaceContainer)
         val width = (maxWidth - 8.dp) / labels.size
         GlassSurface(
-            Modifier.padding(start = 4.dp).offset(x = width * position.coerceIn(0f, labels.lastIndex.toFloat()))
+            Modifier.padding(start = 4.dp).offset {
+                IntOffset((width * position.coerceIn(0f, labels.lastIndex.toFloat())).roundToPx(), 0)
+            }
                 .size(width, 50.dp),
             lerp(colors.primaryContainer, colors.surface, 0.24f),
             colors.primaryContainer,
@@ -102,7 +105,8 @@ internal fun LiquidSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
             lerp(colors.surfaceContainerHigh, colors.primary, fraction),
         )
         GlassSurface(
-            Modifier.offset(x = 3.dp + 25.dp * fraction).size(27.dp, 23.dp).shadow(2.dp, CircleShape),
+            Modifier.offset { IntOffset((3.dp + 25.dp * fraction).roundToPx(), 0) }
+                .size(27.dp, 23.dp).shadow(2.dp, CircleShape),
             lerp(colors.surface, Color.White, 0.8f),
             lerp(colors.surface, Color.White, 0.57f),
         )
