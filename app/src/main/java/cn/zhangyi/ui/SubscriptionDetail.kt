@@ -167,12 +167,16 @@ fun SubscriptionDetail(
         null -> Unit
         SubscriptionEdit.IDENTITY -> SubscriptionIdentityDialog(
             values = summary.values,
+            initialCategory = summary.subscription.category,
+            categories = data.categoryNames(),
             colors = (prefs.customLabelColors + ledgerLabelColors(data)).distinct(),
             onCustomColorAdded = onLabelColorAdded,
             busy = busy,
             onDismiss = { edit = null },
-            onSave = { title, color ->
-                change(action.confirmation, { edit = null }) { Ledger.updateIdentity(it, id, title, color) }
+            onSave = { title, color, category ->
+                change(action.confirmation, { edit = null }) {
+                    Ledger.setCategory(Ledger.updateIdentity(it, id, title, color), id, category)
+                }
             }
         )
         else -> SubscriptionOrderDialog(
@@ -220,6 +224,9 @@ private fun SubscriptionHeader(summary: SubscriptionSummary) {
         }
         val amount = values.amount?.let { Money.format(it, values.currency) } ?: "提醒"
         Text(listOfNotNull(amount, summary.rule.cycle?.label()).joinToString(" · "), style = MaterialTheme.typography.titleMedium)
+        summary.subscription.category?.let {
+            Text("分类 · $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Text(
             summary.nextDate?.let { "下次订单 $it" } ?: "已结束",
             style = MaterialTheme.typography.bodyMedium,
@@ -234,21 +241,24 @@ private fun SubscriptionHeader(summary: SubscriptionSummary) {
 @Composable
 private fun SubscriptionIdentityDialog(
     values: Values,
+    initialCategory: String?,
+    categories: List<String>,
     colors: List<Int>,
     onCustomColorAdded: (Int) -> Unit,
     busy: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String, Int) -> Unit
+    onSave: (String, Int, String?) -> Unit
 ) {
     var title by rememberSaveable { mutableStateOf(values.title) }
     var color by rememberSaveable { mutableIntStateOf(values.color) }
+    var category by rememberSaveable { mutableStateOf(initialCategory) }
     val validTitle = title.isNotBlank() && title.trim().length <= 120
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("名称和标签", Modifier.weight(1f))
-                InfoAction("应用范围", "订阅名称和标签颜色会更新到历史及未来的全部订单。")
+                InfoAction("应用范围", "订阅名称、分类和标签颜色会更新到历史及未来的全部订单。")
             }
         },
         text = {
@@ -264,6 +274,7 @@ private fun SubscriptionIdentityDialog(
                     isError = !validTitle,
                     modifier = Modifier.fillMaxWidth()
                 )
+                CategoryField(category, categories) { category = it }
                 LabelColorPicker(
                     selected = color,
                     onChange = { color = it },
@@ -274,8 +285,8 @@ private fun SubscriptionIdentityDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(title.trim(), color) },
-                enabled = !busy && validTitle && (title.trim() != values.title || color != values.color)
+                onClick = { onSave(title.trim(), color, category) },
+                enabled = !busy && validTitle && (title.trim() != values.title || color != values.color || category != initialCategory)
             ) { Text("保存") }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("取消") } }

@@ -277,20 +277,22 @@ class LedgerTest {
         val data = ledger()
         val moved = Ledger.mutate(data, sub(data), OrderScope.FOLLOWING, today, bill(data, "2026-03-01").id, changed = Fields(amountSet = true), moveDays = 4)
         val removed = Ledger.mutate(moved, sub(data), OrderScope.ONE, today, bill(data, "2026-02-01").id, delete = true)
-        val withReminder = Ledger.add(removed, values.copy(amount = null), null, today, true, true, today)
-        val prefs = Preferences("DARK", false, "USD", "CNY", listOf("USD", "CNY"), listOf(0xFF432123.toInt()))
+        val withReminder = Ledger.add(removed, values.copy(amount = null), null, today, true, true, today, "日常")
+        val prefs = Preferences("DARK", false, "USD", "CNY", listOf("USD", "CNY"), listOf(0xFF432123.toInt()), true, mapOf("CNY" to "7.1"))
         val result = BackupCodec.decode(BackupCodec.encode(withReminder, prefs))
         assertEquals(withReminder, result.data)
         assertEquals(prefs, result.settings)
-        assertEquals(Ledger.generate(withReminder, date("2027-02-01")), Ledger.generate(result.data, date("2027-02-01")))
+        val restored = requireNotNull(result.data)
+        assertEquals(Ledger.generate(withReminder, date("2027-02-01")), Ledger.generate(restored, date("2027-02-01")))
+        assertEquals("日常", Ledger.views(restored).single { !it.isRecurring }.category)
     }
 
     @Test fun invalidBackupFieldsAndRelationshipsAreRejected() {
         val data = ledger()
         val raw = BackupCodec.encode(data, Preferences())
         expectFailure { BackupCodec.decode("{broken") }
-        expectFailure { BackupCodec.decode(raw.replace("\"formatVersion\": 2", "\"formatVersion\": 999")) }
-        expectFailure { BackupCodec.decode(raw.replace("  \"formatVersion\": 2,\n", "")) }
+        expectFailure { BackupCodec.decode(raw.replace("\"formatVersion\": 3", "\"formatVersion\": 999")) }
+        expectFailure { BackupCodec.decode(raw.replace("  \"formatVersion\": 3,\n", "")) }
         expectFailure { BackupCodec.decode(raw.replace("      \"archived\": false,\n", "")) }
         expectFailure { BackupCodec.decode(BackupCodec.encode(data.copy(bills = data.bills + data.bills.first()), Preferences())) }
         expectFailure { BackupCodec.decode(BackupCodec.encode(data.copy(rules = data.rules.map { it.copy(values = it.values.copy(amount = -1)) }), Preferences())) }
@@ -313,9 +315,29 @@ class LedgerTest {
             }
         """.trimIndent()
         val backup = BackupCodec.decode(legacy)
-        assertEquals(2, backup.formatVersion)
-        assertEquals(Values("订阅", 2400, "CNY", "旧备注", -1), Ledger.views(backup.data).single().values)
+        assertEquals(3, backup.formatVersion)
+        assertEquals(Values("订阅", 2400, "CNY", "旧备注", -1), Ledger.views(requireNotNull(backup.data)).single().values)
         assertEquals(backup.data, BackupCodec.decode(BackupCodec.encode(backup.data, backup.settings)).data)
+    }
+
+    @Test fun formatTwoBackupsUseExistingLabelsAndBuiltInRates() {
+        val backup = BackupCodec.decode("""
+            {
+              "formatVersion": 2,
+              "appVersion": "1.1.1",
+              "exportedAt": "2026-11-28T00:00:00Z",
+              "data": {
+                "subscriptions": [{"id":"s","recordFrom":"2026-01-01","disabledAfter":null,"archived":false,"createdAt":"2026-01-01"}],
+                "rules": [{"id":"r","subscriptionId":"s","effectiveFrom":"2026-01-01","values":{"title":"视频","amount":990,"currency":"CNY","note":"","color":-1},"cycle":null,"anchor":"2026-01-01","scheduleId":"p","dayOffset":0,"suppressed":false,"stopOffset":0}],
+                "bills": [{"id":"s:p:2026-01-01","subscriptionId":"s","scheduleId":"p","due":"2026-01-01","overrides":{"title":null,"amount":null,"note":"","noteSet":false,"color":null,"amountSet":false,"currency":null},"retired":false,"originalDue":"2026-01-01","paused":false}]
+              },
+              "settings": {"theme":"DARK","dynamicColor":false,"currency":"CNY","reportingCurrency":null,"recentCurrencies":[],"customLabelColors":[-1]}
+            }
+        """.trimIndent())
+        val item = Ledger.views(requireNotNull(backup.data)).single()
+        assertNull(item.category)
+        assertEquals(-1, item.values.color)
+        assertEquals(Preferences("DARK", false, customLabelColors = listOf(-1)), backup.settings)
     }
 
     @Test fun moneyUsesExactMinorUnits() {

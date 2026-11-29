@@ -4,7 +4,6 @@ package cn.zhangyi.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -96,11 +95,11 @@ fun SubscriptionsScreen(
     val maximumAmount = readFilterAmount(activeMaximum, comparisonCurrency)
     val results = remember(
         summaries, ordersBySubscription, search, sort, state, minimumAmount, maximumAmount,
-        remindersOnly, comparisonCurrency
+        remindersOnly, comparisonCurrency, prefs.exchangeRateOverrides
     ) {
         val normalized = summaries.associate { item ->
             item.subscription.id to item.values.amount?.let {
-                ExchangeRates.convert(it, item.values.currency, comparisonCurrency)
+                ExchangeRates.convert(it, item.values.currency, comparisonCurrency, prefs.exchangeRateOverrides)
             }
         }
         val byAmount = compareBy<SubscriptionSummary> { normalized[it.subscription.id] == null }
@@ -120,6 +119,7 @@ fun SubscriptionsScreen(
             }
             val matchesKeyword = keyword.isEmpty() || item.values.title.contains(keyword, ignoreCase = true) ||
                 item.values.note.contains(keyword, ignoreCase = true) ||
+                item.subscription.category?.contains(keyword, ignoreCase = true) == true ||
                 ordersBySubscription[item.subscription.id].orEmpty().any { it.values.note.contains(keyword, ignoreCase = true) }
             val converted = normalized[item.subscription.id]
             val matchesAmount = when {
@@ -143,7 +143,7 @@ fun SubscriptionsScreen(
             PageBar("订阅", actions = {
                 InfoAction(
                     "订阅列表",
-                    "订阅按设备日期判断是否还有后续订单。已结束的订阅以浅色排在底部，仍可打开和修改。按金额筛选或排序时，使用下一笔订单的金额，已结束时使用最后一笔，并按内置汇率换算为 $comparisonCurrency。"
+                    "订阅按设备日期判断是否还有后续订单。已结束的订阅以浅色排在列表或分类底部，仍可打开和修改。按金额筛选或排序时，使用下一笔订单的金额，已结束时使用最后一笔，并按当前汇率换算为 $comparisonCurrency。"
                 )
             })
         },
@@ -201,7 +201,7 @@ fun SubscriptionsScreen(
                     EmptyState("暂无订阅", "新增周期订单后，可在这里管理订阅。")
                 }
             }
-            items(results, key = { it.subscription.id }) { item ->
+            categoryItems(results, prefs.groupByCategory, { it.subscription.id }, { it.subscription.category }) { item ->
                 SubscriptionCard(item) { onDetail(item.subscription.id) }
             }
         }
@@ -299,7 +299,7 @@ private fun SubscriptionFilterDialog(
                 ) { state = SubscriptionVisibility.valueOf(it) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("仅无金额提醒", Modifier.weight(1f))
-                    Switch(checked = remindersOnly, onCheckedChange = { remindersOnly = it })
+                    LiquidSwitch(checked = remindersOnly, onCheckedChange = { remindersOnly = it })
                 }
                 if (!remindersOnly) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

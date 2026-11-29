@@ -21,17 +21,18 @@ import cn.zhangyi.domain.Ledger
 import cn.zhangyi.domain.Money
 
 internal val expenseInfo = "月度支出按订单日期归入相应月份，汇总设有金额的订单。" +
-    "汇总币种在设置中选择。换算使用美联储 H.10 ${ExchangeRates.snapshotDate} 的离线参考汇率，换算结果仅供参考。"
+    "汇总币种在设置中选择。默认使用美联储 H.10 ${ExchangeRates.snapshotDate} 的离线参考汇率。手动校准后优先使用你保存的汇率。"
 
 @Composable
 fun ExpenseSummaryCard(
     title: String,
     views: List<BillView>,
-    reportingCurrency: String?
+    reportingCurrency: String?,
+    rates: Map<String, String>,
 ) {
     val totals = remember(views) { Ledger.totals(views) }
-    val converted = remember(totals, reportingCurrency) {
-        reportingCurrency?.let { ExchangeRates.total(totals, it) }
+    val converted = remember(totals, reportingCurrency, rates) {
+        reportingCurrency?.let { ExchangeRates.total(totals, it, rates) }
     }
     val totalStyle = MaterialTheme.typography.headlineMedium
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {

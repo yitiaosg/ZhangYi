@@ -24,9 +24,10 @@ object Ledger {
 
     fun views(data: LedgerData): List<BillView> {
         val versions = data.rules.groupBy { it.subscriptionId }.mapValues { (_, rows) -> rows.sortedBy { it.effectiveFrom } }
+        val categories = data.subscriptions.associate { it.id to it.category }
         return data.bills.filterNot { it.retired || it.paused }.map { bill ->
             val rule = ruleAt(versions.getValue(bill.subscriptionId), bill.originalDue)
-            BillView(bill, bill.overrides.apply(rule.values), rule.cycle != null)
+            BillView(bill, bill.overrides.apply(rule.values), rule.cycle != null, categories[bill.subscriptionId])
         }.sortedWith(compareBy({ it.bill.due }, { it.values.title }, { it.bill.id }))
     }
 
@@ -114,16 +115,16 @@ object Ledger {
         }
         return next?.let { bill ->
             val rule = ruleAt(versions, bill.originalDue)
-            BillView(bill, bill.overrides.apply(rule.values), rule.cycle != null)
+            BillView(bill, bill.overrides.apply(rule.values), rule.cycle != null, sub.category)
         }
     }
 
-    fun add(data: LedgerData, values: Values, cycle: Cycle?, anchor: LocalDate, fromFirst: Boolean, enabled: Boolean, today: LocalDate): LedgerData {
+    fun add(data: LedgerData, values: Values, cycle: Cycle?, anchor: LocalDate, fromFirst: Boolean, enabled: Boolean, today: LocalDate, category: String? = null): LedgerData {
         validateValues(values)
         requireValidDate(anchor)
         require(cycle == null || cycle.every in 1..10000) { "周期必须为1至10000" }
         val start = if (cycle == null || fromFirst) anchor else maxOf(anchor, today)
-        val sub = Subscription(recordFrom = start.toString(), disabledAfter = if (enabled || cycle == null) null else today.toString())
+        val sub = Subscription(recordFrom = start.toString(), disabledAfter = if (enabled || cycle == null) null else today.toString(), category = normalizeCategory(category))
         val rule = Rule(subscriptionId = sub.id, effectiveFrom = start.toString(), values = values, cycle = cycle, anchor = anchor.toString())
         val updated = data.copy(subscriptions = data.subscriptions + sub, rules = data.rules + rule)
         if (cycle == null) {
@@ -245,6 +246,17 @@ object Ledger {
             rules = data.rules.map { if (it.subscriptionId == subId) it.copy(values = it.values.copy(title = title, color = color)) else it },
             bills = data.bills.map { if (it.subscriptionId == subId) it.copy(overrides = it.overrides.copy(title = null, color = null)) else it },
         )
+    }
+
+    fun setCategory(data: LedgerData, subId: String, category: String?): LedgerData {
+        val name = normalizeCategory(category)
+        return data.copy(subscriptions = data.subscriptions.map {
+            if (it.id == subId) it.copy(category = name) else it
+        })
+    }
+
+    fun normalizeCategory(category: String?): String? = category?.trim()?.takeIf { it.isNotEmpty() }?.also {
+        require(it.length <= 40 && it.none(Char::isISOControl)) { "分类名称最多40字，且必须为单行" }
     }
 
     fun editSubscription(data: LedgerData, subId: String, changed: Fields, currency: String, cycle: Cycle?, anchor: LocalDate, effective: LocalDate, changeSchedule: Boolean): LedgerData {

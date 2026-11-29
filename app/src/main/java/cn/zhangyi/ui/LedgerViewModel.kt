@@ -46,10 +46,10 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
     fun rememberLabelColor(color: Int) = updatePreferences { preferences ->
         preferences.copy(customLabelColors = (listOf(color) + preferences.customLabelColors).distinct())
     }
-    suspend fun export(): String = repository.backup()
+    suspend fun export(includeData: Boolean, includeSettings: Boolean): String = repository.backup(includeData, includeSettings)
     suspend fun restore(backup: Backup): Boolean {
         busy.value = true
-        return try { repository.restore(backup); tell("备份已完整恢复"); true }
+        return try { repository.restore(backup); tell("已恢复所选内容"); true }
         catch (e: Exception) { tell("恢复失败：${e.message}"); false }
         finally { busy.value = false }
     }

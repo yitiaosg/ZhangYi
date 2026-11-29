@@ -88,6 +88,9 @@ fun BillDetail(
                     style = MaterialTheme.typography.headlineLarge,
                 )
                 Text(view.bill.due, style = MaterialTheme.typography.bodyLarge)
+                view.category?.let {
+                    Text("分类 · $it", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (view.values.note.isNotBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("备注", style = MaterialTheme.typography.titleSmall)
@@ -172,18 +175,20 @@ fun BillEditScreen(
 
     val initial = remember(id) { view.values }
     val initialDue = remember(id) { view.bill.due }
+    val initialCategory = remember(id) { view.category }
     val initialAmount = initial.amount?.let { Money.input(it, initial.currency) }.orEmpty()
     var title by rememberSaveable(id) { mutableStateOf(initial.title) }
     var amount by rememberSaveable(id) { mutableStateOf(initialAmount) }
     var due by rememberSaveable(id) { mutableStateOf(initialDue) }
     var note by rememberSaveable(id) { mutableStateOf(initial.note) }
     var color by rememberSaveable(id) { mutableIntStateOf(initial.color) }
+    var category by rememberSaveable(id) { mutableStateOf(initialCategory) }
     var error by rememberSaveable(id) { mutableStateOf<String?>(null) }
     var choosingScope by rememberSaveable(id) { mutableStateOf(false) }
     var exit by rememberSaveable(id) { mutableStateOf(false) }
     val focus = LocalFocusManager.current
 
-    val dirty = title != initial.title || amount != initialAmount || due != initialDue || note != initial.note || color != initial.color
+    val dirty = title != initial.title || amount != initialAmount || due != initialDue || note != initial.note || color != initial.color || category != initialCategory
     val requestBack = { if (!busy) { if (dirty) exit = true else back() } }
     BackHandler(dirty || busy, requestBack)
 
@@ -195,7 +200,7 @@ fun BillEditScreen(
             color = color,
         )
         Ledger.validateValues(updated)
-        require(updated != initial || due != initialDue) { "请先修改订单内容" }
+        require(updated != initial || due != initialDue || category != initialCategory) { "请先修改订单内容" }
         updated
     }
 
@@ -216,9 +221,11 @@ fun BillEditScreen(
                         moveDays = moveDays, amountCurrency = initial.currency,
                     )
                 } else ledger
-                if (!view.isRecurring && (updated.title != initial.title || updated.color != initial.color)) {
+                val identity = if (!view.isRecurring && (updated.title != initial.title || updated.color != initial.color)) {
                     Ledger.updateIdentity(edited, view.bill.subscriptionId, updated.title, updated.color)
                 } else edited
+                if (!view.isRecurring && category != initialCategory) Ledger.setCategory(identity, view.bill.subscriptionId, category)
+                else identity
             }
         }.onFailure { error = it.message ?: "请检查输入" }
     }
@@ -269,6 +276,7 @@ fun BillEditScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (!view.isRecurring) {
+                CategoryField(category, data.categoryNames()) { category = it }
                 LabelColorPicker(
                     selected = color,
                     onChange = { color = it },

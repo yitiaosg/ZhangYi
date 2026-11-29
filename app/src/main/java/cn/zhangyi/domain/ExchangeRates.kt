@@ -26,6 +26,24 @@ object ExchangeRates {
         "AUD" to BigDecimal("0.6639")
     )
     private val supported = unitsPerDollar.keys + dollarsPerUnit.keys
+    private val minimum = BigDecimal("0.000001")
+    private val maximum = BigDecimal("1000000000")
+    private val decimalInput = Regex("(?:\\d{1,10}(?:\\.\\d{0,12})?|\\.\\d{1,12})")
+
+    fun parseUnitsPerUsd(text: String): BigDecimal {
+        val input = text.trim()
+        require(decimalInput.matches(input)) { "请输入十进制汇率，最多12位小数" }
+        val value = input.toBigDecimal().stripTrailingZeros()
+        require(value in minimum..maximum) { "汇率须在 0.000001 至 1000000000 之间" }
+        return value
+    }
+
+    fun defaultUnitsPerUsd(currency: String): BigDecimal = unitsPerDollar[currency]
+        ?: BigDecimal.ONE.divide(dollarsPerUnit.getValue(currency), 12, RoundingMode.HALF_UP).stripTrailingZeros()
+
+    fun isValidOverrides(overrides: Map<String, String>): Boolean = overrides.all { (currency, rate) ->
+        currency != "USD" && currency in supported && runCatching { parseUnitsPerUsd(rate) }.isSuccess
+    }
 
     private data class Ratio(val numerator: BigDecimal, val denominator: BigDecimal) {
         operator fun plus(other: Ratio) = Ratio(
@@ -34,26 +52,32 @@ object ExchangeRates {
         )
     }
 
-    private fun exactConversion(amount: Long, from: String, to: String): Ratio? {
+    private fun exactConversion(amount: Long, from: String, to: String, overrides: Map<String, String>): Ratio? {
         if (from !in supported || to !in supported) return null
         val original = BigDecimal.valueOf(amount, Money.digits(from))
         if (from == to) return Ratio(original, BigDecimal.ONE)
-        return Ratio(
-            original * (dollarsPerUnit[from] ?: BigDecimal.ONE) * (unitsPerDollar[to] ?: BigDecimal.ONE),
-            (unitsPerDollar[from] ?: BigDecimal.ONE) * (dollarsPerUnit[to] ?: BigDecimal.ONE)
-        )
+        val fromRate = usdRatio(from, overrides)
+        val toRate = usdRatio(to, overrides)
+        return Ratio(original * fromRate.denominator * toRate.numerator, fromRate.numerator * toRate.denominator)
+    }
+
+    private fun usdRatio(currency: String, overrides: Map<String, String>): Ratio {
+        val units = if (currency == "USD") BigDecimal.ONE
+        else overrides[currency]?.toBigDecimalOrNull() ?: unitsPerDollar[currency]
+        return if (units != null) Ratio(units, BigDecimal.ONE)
+        else Ratio(BigDecimal.ONE, dollarsPerUnit.getValue(currency))
     }
 
     /** Converts minor units to target major units, leaving currency rounding to the caller. */
-    fun convert(amount: Long, from: String, to: String): BigDecimal? = exactConversion(amount, from, to)?.let {
+    fun convert(amount: Long, from: String, to: String, overrides: Map<String, String> = emptyMap()): BigDecimal? = exactConversion(amount, from, to, overrides)?.let {
         it.numerator.divide(it.denominator, MathContext.DECIMAL128)
     }
 
     /** Rounds only the final total. An unavailable rate leaves the full total unavailable. */
-    fun total(rows: List<Totals>, currency: String): BigDecimal? {
+    fun total(rows: List<Totals>, currency: String, overrides: Map<String, String> = emptyMap()): BigDecimal? {
         if (rows.isEmpty()) return null
         val sum = rows.fold(Ratio(BigDecimal.ZERO, BigDecimal.ONE)) { result, row ->
-            val converted = exactConversion(row.amount, row.currency, currency) ?: return null
+            val converted = exactConversion(row.amount, row.currency, currency, overrides) ?: return null
             result + converted
         }
         return sum.numerator.divide(sum.denominator, Money.digits(currency), RoundingMode.HALF_UP)

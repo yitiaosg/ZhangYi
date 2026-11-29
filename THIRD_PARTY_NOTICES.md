@@ -13,6 +13,8 @@
 
 ## 明确版权声明
 
+- AndroidLiquidGlass 折射着色器：Copyright 2025 Kyant，源文件许可为 Apache-2.0。账易将其适配为统一圆角的 Android AGSL 着色器，用于底部栏目和开关。许可证见 `LICENSES/Apache-2.0.txt`。 [上游固定修订](https://github.com/Kyant0/AndroidLiquidGlass/blob/eb4a0ea2e17542ea28c2e71088f7dd9acf77aad5/backdrop/src/commonMain/kotlin/com/kyant/backdrop/internal/Shaders.kt)
+- prism_ui 的分组菜单和选中标记提供了设计参考，账易的币种菜单由 Compose 独立实现。 [上游项目](https://github.com/chen08209/prism_ui/tree/ace24eedff50bcf66c0d052076e6f490629f80a5)
 - AndroidX：Copyright The Android Open Source Project，依各组件原声明。
 - Kotlin / kotlinx：Copyright JetBrains s.r.o. and Kotlin Programming Language contributors，依各组件原声明。
 - Protobuf（DataStore shaded runtime）：Copyright 2008 Google Inc. All rights reserved. 详见 `LICENSES/BSD-3-Clause-Protobuf.txt`。

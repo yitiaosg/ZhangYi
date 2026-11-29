@@ -36,7 +36,8 @@ class RepositoryTest {
         val d = sample()
         repository.update { d }
         val backup = BackupCodec.decode(repository.backup())
-        val corrupt = backup.copy(data = backup.data.copy(bills = backup.data.bills + backup.data.bills.first()))
+        val ledger = requireNotNull(backup.data)
+        val corrupt = backup.copy(data = ledger.copy(bills = ledger.bills + ledger.bills.first()))
         try { repository.restore(corrupt); fail("must reject") } catch (_: IllegalArgumentException) {}
         assertEquals(d, repository.read())
     }
@@ -45,6 +46,23 @@ class RepositoryTest {
         repository.update { d }
         try { db.withTransaction { db.ledger().clearSubscriptions(); throw java.io.IOException("simulated write failure") } } catch (_: java.io.IOException) {}
         assertEquals(d, repository.read())
+    }
+
+    @Test fun partialRestorePreservesUnselectedContent() = runBlocking {
+        val ledger = sample()
+        val previous = repository.settings.first()
+        val settings = previous.copy(groupByCategory = true, exchangeRateOverrides = mapOf("CNY" to "7.21"))
+        try {
+            repository.update { ledger }
+            repository.restore(BackupCodec.decode(BackupCodec.encode(null, settings)))
+            assertEquals(ledger, repository.read())
+            assertEquals(settings, repository.settings.first())
+            repository.restore(BackupCodec.decode(BackupCodec.encode(LedgerData(), null)))
+            assertEquals(LedgerData(), repository.read())
+            assertEquals(settings, repository.settings.first())
+        } finally {
+            repository.setPreferences(previous)
+        }
     }
     @Test fun pendingSettingsSurviveCommitAndReplayIntoDataStore() = runBlocking {
         val target = Preferences("DARK", false, "JPY")

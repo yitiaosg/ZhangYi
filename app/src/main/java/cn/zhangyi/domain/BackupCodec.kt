@@ -9,7 +9,8 @@ object BackupCodec {
     const val MAX_BYTES = 32 * 1024 * 1024
     val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = false; isLenient = false; explicitNulls = true }
 
-    fun encode(data: LedgerData, settings: Preferences): String {
+    fun encode(data: LedgerData?, settings: Preferences?): String {
+        require(data != null || settings != null) { "请选择要备份的内容" }
         val text = json.encodeToString(Backup(exportedAt = Instant.now().toString(), data = data, settings = settings))
         require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "账本超过32 MiB备份上限，无法导出可恢复文件" }
         return text
@@ -26,18 +27,34 @@ object BackupCodec {
         val root = json.parseToJsonElement(text).jsonObject
         expectKeys(root, setOf("formatVersion", "appVersion", "exportedAt", "data", "settings"), "备份头")
         val version = root.getValue("formatVersion").jsonPrimitive.int
-        require(version == 1 || version == 2) { "备份版本不兼容，仅支持格式1和2" }
+        require(version in 1..3) { "备份版本不兼容，仅支持格式1至3" }
 
+        val payload = root.getValue("data").takeUnless { it == JsonNull }?.jsonObject
+        val settings = root.getValue("settings").takeUnless { it == JsonNull }
+        require(version == 3 || (payload != null && settings != null)) { "旧版备份缺少账本或设置" }
+        payload?.let { checkLedgerFields(it, version) }
+        if (settings != null) {
+            val keys = settingKeys + when (version) {
+                1 -> emptySet()
+                2 -> setOf("reportingCurrency", "recentCurrencies", "customLabelColors")
+                else -> setOf("reportingCurrency", "recentCurrencies", "customLabelColors", "groupByCategory", "exchangeRateOverrides")
+            }
+            expectKeys(settings, keys, "设置")
+        }
+
+        val backup = if (version == 1) decodeLegacy(root, requireNotNull(payload))
+        else json.decodeFromJsonElement<Backup>(root).copy(formatVersion = 3)
+        validate(backup)
+        return backup
+    }
+
+    private fun checkLedgerFields(payload: JsonObject, version: Int) {
         val legacy = version == 1
-        val payload = root.getValue("data").jsonObject
         expectKeys(payload, setOf("subscriptions", "rules", "bills") + if (legacy) setOf("payments") else emptySet(), "账本")
-        expectKeys(
-            root.getValue("settings"),
-            settingKeys + if (legacy) emptySet() else setOf("reportingCurrency", "recentCurrencies", "customLabelColors"),
-            "设置",
-        )
+        val rowKeys = setOf("id", "recordFrom", "disabledAfter", "archived", "createdAt") +
+            if (version == 3) setOf("category") else emptySet()
         payload.getValue("subscriptions").jsonArray.forEach {
-            expectKeys(it, setOf("id", "recordFrom", "disabledAfter", "archived", "createdAt"), "订阅")
+            expectKeys(it, rowKeys, "订阅")
         }
         payload.getValue("rules").jsonArray.forEach {
             expectKeys(it, ruleKeys + if (legacy) emptySet() else setOf("dayOffset", "suppressed", "stopOffset"), "规则")
@@ -53,9 +70,6 @@ object BackupCodec {
             }
         }
 
-        val backup = if (legacy) decodeLegacy(root, payload) else json.decodeFromJsonElement<Backup>(root)
-        validate(backup)
-        return backup
     }
 
     private fun expectKeys(element: JsonElement, keys: Set<String>, name: String) {
@@ -105,18 +119,26 @@ object BackupCodec {
     private fun validDate(s: String) = Ledger.requireValidDate(date(s)).also { require(it.toString() == s) { "日期无效" } }
 
     fun validate(b: Backup) {
-        require(b.formatVersion == 2) { "备份版本不兼容" }
+        require(b.formatVersion == 3) { "备份版本不兼容" }
+        require(b.data != null || b.settings != null) { "备份缺少账本和设置" }
         require(b.appVersion.isNotBlank() && b.appVersion.length < 100)
         Instant.parse(b.exportedAt)
-        require(b.settings.theme in listOf("SYSTEM", "LIGHT", "DARK")) { "主题设置无效" }
-        require(b.settings.currency in Money.currencies) { "默认币种无效" }
-        require(b.settings.reportingCurrency == null || b.settings.reportingCurrency in Money.currencies) { "统计币种无效" }
-        val recent = b.settings.recentCurrencies
-        require(recent.distinct().size == recent.size && recent.all { it in Money.currencies }) { "近期币种无效" }
-        val colors = b.settings.customLabelColors
-        require(colors.distinct().size == colors.size && colors.all { it ushr 24 == 0xFF }) { "自定义标签颜色无效" }
+        b.settings?.let(::validateSettings)
+        b.data?.let(::validateLedger)
+    }
 
-        val d = b.data
+    private fun validateSettings(settings: Preferences) {
+        require(settings.theme in listOf("SYSTEM", "LIGHT", "DARK")) { "主题设置无效" }
+        require(settings.currency in Money.currencies) { "默认币种无效" }
+        require(settings.reportingCurrency == null || settings.reportingCurrency in Money.currencies) { "统计币种无效" }
+        val recent = settings.recentCurrencies
+        require(recent.distinct().size == recent.size && recent.all { it in Money.currencies }) { "近期币种无效" }
+        val colors = settings.customLabelColors
+        require(colors.distinct().size == colors.size && colors.all { it ushr 24 == 0xFF }) { "自定义标签颜色无效" }
+        require(ExchangeRates.isValidOverrides(settings.exchangeRateOverrides)) { "手动汇率设置无效" }
+    }
+
+    private fun validateLedger(d: LedgerData) {
         require(d.subscriptions.size <= 10_000 && d.rules.size <= 100_000 && d.bills.size <= 250_000) { "数据数量超出安全上限" }
         unique(d.subscriptions.map { it.id })
         unique(d.rules.map { it.id })
@@ -127,6 +149,7 @@ object BackupCodec {
             validDate(sub.recordFrom)
             validDate(sub.createdAt)
             sub.disabledAfter?.let(::validDate)
+            require(Ledger.normalizeCategory(sub.category) == sub.category) { "分类名称无效" }
             val versions = rules[sub.id].orEmpty()
             require(versions.isNotEmpty()) { "订阅缺少默认规则" }
             unique(versions.map { it.effectiveFrom })

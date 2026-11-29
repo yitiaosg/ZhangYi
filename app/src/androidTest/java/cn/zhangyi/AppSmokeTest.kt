@@ -12,6 +12,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.zhangyi.domain.BillView
 import cn.zhangyi.domain.Cycle
@@ -19,6 +22,7 @@ import cn.zhangyi.domain.Ledger
 import cn.zhangyi.domain.LedgerData
 import cn.zhangyi.domain.Palette
 import cn.zhangyi.domain.Values
+import cn.zhangyi.ui.MonthFormat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -62,7 +66,7 @@ class AppSmokeTest {
         compose.onNodeWithText("订阅").performClick()
         compose.onNodeWithText("搜索名称或备注").assertExists()
         compose.onNodeWithText("设置").performClick()
-        compose.onNodeWithText("导出完整JSON备份").performScrollTo().assertExists()
+        compose.onNodeWithText("导出 JSON 备份").performScrollTo().assertExists()
     }
 
     @Test fun calendarCreatesOrderForSelectedDate() {
@@ -78,12 +82,45 @@ class AppSmokeTest {
         compose.onNodeWithText("首次日期：$selected").assertExists()
         compose.onNodeWithText("单次").performClick()
         compose.onNodeWithText("名称").performTextInput(name)
+        compose.onNodeWithText("分类").performScrollTo().performClick()
+        compose.onNodeWithText("新分类名称").performTextInput("日常")
+        compose.onNodeWithText("使用新分类").performClick()
         compose.onNodeWithText("保存订单").performScrollTo().performClick()
 
-        waitForLedger { orders -> orders.any { it.values.title == name && it.bill.due == selected.toString() } }
+        waitForLedger { orders ->
+            orders.any { it.values.title == name && it.bill.due == selected.toString() && it.category == "日常" }
+        }
         waitForText("订单日历")
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(name))
         compose.onNodeWithText(name).assertIsDisplayed()
+    }
+
+    @Test fun calendarSwipesMonthsAndMainTabs() {
+        val month = YearMonth.now()
+        val current = month.format(MonthFormat)
+        val next = month.plusMonths(1).format(MonthFormat)
+        compose.onNodeWithText("日历").performClick()
+        compose.onNodeWithText(current).performTouchInput { swipeLeft() }
+        compose.onNodeWithText(next).performTouchInput { swipeRight() }
+        compose.onNodeWithText(current).assertExists()
+        compose.onNodeWithText("订单日历").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("搜索名称或备注").assertExists()
+    }
+
+    @Test fun manuallyCalibratedRateIsSavedInSettings() {
+        val previous = runBlocking { repository.settings.first() }
+        try {
+            runBlocking { repository.setPreferences(previous.copy(reportingCurrency = "CNY")) }
+            compose.onNodeWithText("设置").performClick()
+            compose.onNodeWithText("手动校准汇率").performScrollTo().performClick()
+            compose.onNodeWithText("1 USD = 多少 CNY").performTextReplacement("7.23")
+            compose.onNodeWithText("保存").performClick()
+            compose.waitUntil(15_000) {
+                runBlocking { repository.settings.first().exchangeRateOverrides["CNY"] == "7.23" }
+            }
+        } finally {
+            runBlocking { repository.setPreferences(previous) }
+        }
     }
 
     @Test fun customScopeEditsOnlyCheckedPastAndFutureOrders() {

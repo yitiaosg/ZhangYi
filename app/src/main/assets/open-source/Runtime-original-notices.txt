@@ -264,3 +264,8 @@ Additional exact-version source copyright headers:
  */
 
 
+AndroidLiquidGlass rounded-rectangle refraction shader
+Copyright 2025 Kyant
+Licensed under the Apache License, Version 2.0 (see Apache-2.0.txt).
+Adapted for the bottom navigation and switches in ZhangYi.
+https://github.com/Kyant0/AndroidLiquidGlass/blob/eb4a0ea2e17542ea28c2e71088f7dd9acf77aad5/backdrop/src/commonMain/kotlin/com/kyant/backdrop/internal/Shaders.kt

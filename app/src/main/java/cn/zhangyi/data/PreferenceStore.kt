@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import cn.zhangyi.domain.BackupCodec
+import cn.zhangyi.domain.ExchangeRates
 import cn.zhangyi.domain.Money
 import cn.zhangyi.domain.Preferences
 import kotlinx.coroutines.flow.map
@@ -19,6 +21,8 @@ class PreferenceStore(context: Context) {
     private val reportingCurrency = stringPreferencesKey("reporting_currency")
     private val recentCurrencies = stringPreferencesKey("recent_currencies")
     private val customLabelColors = stringPreferencesKey("custom_label_colors")
+    private val groupByCategory = booleanPreferencesKey("group_by_category")
+    private val exchangeRateOverrides = stringPreferencesKey("exchange_rate_overrides")
 
     val flow = store.data.map { saved ->
         Preferences(
@@ -28,7 +32,12 @@ class PreferenceStore(context: Context) {
             reportingCurrency = saved[reportingCurrency]?.takeIf { it in Money.currencies },
             recentCurrencies = saved[recentCurrencies]?.split(',')?.filter { it in Money.currencies }?.distinct()
                 ?: listOfNotNull(saved[currency]?.takeIf { it in Money.currencies }),
-            customLabelColors = saved[customLabelColors].orEmpty().split(',').mapNotNull(String::toIntOrNull).distinct()
+            customLabelColors = saved[customLabelColors].orEmpty().split(',').mapNotNull(String::toIntOrNull).distinct(),
+            groupByCategory = saved[groupByCategory] ?: false,
+            exchangeRateOverrides = saved[exchangeRateOverrides]?.let { raw ->
+                runCatching { BackupCodec.json.decodeFromString<Map<String, String>>(raw) }.getOrNull()
+                    ?.takeIf(ExchangeRates::isValidOverrides)
+            }.orEmpty()
         )
     }
 
@@ -41,6 +50,8 @@ class PreferenceStore(context: Context) {
             else saved[reportingCurrency] = p.reportingCurrency
             saved[recentCurrencies] = p.recentCurrencies.joinToString(",")
             saved[customLabelColors] = p.customLabelColors.joinToString(",")
+            saved[groupByCategory] = p.groupByCategory
+            saved[exchangeRateOverrides] = BackupCodec.json.encodeToString(p.exchangeRateOverrides)
         }
     }
 }

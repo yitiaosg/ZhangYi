@@ -30,12 +30,19 @@ class LedgerRepository(private val db: ZhangYiDatabase, private val preferences:
         lock.withLock { db.withTransaction { val old = read(); val next = action(old); if (next != old) write(next) } }
     }
     suspend fun ensureThrough(through: LocalDate) = update { Ledger.generate(it, through) }
-    suspend fun backup(): String = withContext(Dispatchers.IO) { lock.withLock { BackupCodec.encode(read(), settings.first()) } }
+    suspend fun backup(includeData: Boolean = true, includeSettings: Boolean = true): String = withContext(Dispatchers.IO) {
+        lock.withLock {
+            BackupCodec.encode(if (includeData) read() else null, if (includeSettings) settings.first() else null)
+        }
+    }
     suspend fun restore(backup: Backup) = withContext(Dispatchers.IO) {
         BackupCodec.validate(backup)
-        val restored = Ledger.generate(backup.data, java.time.YearMonth.now().plusMonths(1).atEndOfMonth())
+        val restored = backup.data?.let { Ledger.generate(it, java.time.YearMonth.now().plusMonths(1).atEndOfMonth()) }
         lock.withLock {
-            db.withTransaction { write(restored); dao.stagePreferences(PreferenceRestore(payload = json.encodeToString(backup.settings))) }
+            db.withTransaction {
+                if (restored != null) write(restored)
+                backup.settings?.let { dao.stagePreferences(PreferenceRestore(payload = json.encodeToString(it))) }
+            }
             // DB commit is the restore boundary; journal survives any crash or DataStore IO failure.
             replayPreferences()
         }

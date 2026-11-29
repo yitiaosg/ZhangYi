@@ -42,20 +42,32 @@ fun ZhangYiApp(vm: LedgerViewModel) {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "dashboard"
     val roots = listOf("dashboard", "calendar", "subscriptions", "settings")
+    val rootIndex = roots.indexOf(route)
+    fun selectRoot(index: Int) {
+        val target = roots.getOrNull(index) ?: return
+        if (target == route) return
+        nav.navigate(target) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
     val onBill: (BillView) -> Unit = { nav.navigate("bill/${it.bill.id}") }
     val onSubscription: (String) -> Unit = { nav.navigate("sub/$it") }
     val back: () -> Unit = { nav.popBackStack() }
     ZhangYiTheme(prefs) {
         Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
-            if (route in roots) NavigationBar {
-                val labels = listOf("看板", "日历", "订阅", "设置")
-                val icons = listOf(Icons.Outlined.Home, Icons.Outlined.DateRange, Icons.AutoMirrored.Outlined.List, Icons.Outlined.Settings)
-                roots.forEachIndexed { i, r -> NavigationBarItem(selected = route == r, onClick = {
-                    nav.navigate(r) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true }
-                }, icon = { Icon(icons[i], labels[i]) }, label = { Text(labels[i]) }) }
-            }
+            if (rootIndex >= 0 && ready && fatal == null) LiquidTabBar(
+                listOf("看板", "日历", "订阅", "设置"),
+                listOf(Icons.Outlined.Home, Icons.Outlined.DateRange, Icons.AutoMirrored.Outlined.List, Icons.Outlined.Settings),
+                rootIndex,
+                ::selectRoot,
+            )
         }) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
+            val swipe = if (rootIndex >= 0 && ready && fatal == null) {
+                Modifier.horizontalPageSwipe { selectRoot(rootIndex + it) }
+            } else Modifier
+            Box(Modifier.fillMaxSize().padding(padding).then(swipe)) {
                 if (!ready || fatal != null) {
                     Scaffold(topBar = { PageBar("账易") }, contentWindowInsets = PageInsets) { inset ->
                         Column(Modifier.padding(inset)) {
@@ -68,9 +80,11 @@ fun ZhangYiApp(vm: LedgerViewModel) {
                         DashboardScreen(views, today, { nav.navigate("new") }, onBill, prefs, vm::rememberCurrency)
                     }
                     composable("calendar") {
-                        CalendarScreen(views, today, vm::ensureMonth, onBill) { selected ->
-                            nav.navigate("new?date=$selected")
-                        }
+                        CalendarScreen(
+                            views, today, vm::ensureMonth, onBill,
+                            onAdd = { selected -> nav.navigate("new?date=$selected") },
+                            groupByCategory = prefs.groupByCategory,
+                        )
                     }
                     composable("subscriptions") {
                         SubscriptionsScreen(data, views, today, prefs, { nav.navigate("new?recurring=true") }, onSubscription)

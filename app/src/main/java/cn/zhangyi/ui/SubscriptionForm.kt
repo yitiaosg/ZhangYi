@@ -110,6 +110,7 @@ private fun CreateOrderForm(
     var amount by rememberSaveable { mutableStateOf("") }
     var currency by rememberSaveable { mutableStateOf(initialCurrency) }
     var note by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
     var color by rememberSaveable { mutableIntStateOf(initialColor) }
     var cycle by rememberCycle(Cycle())
     var anchorText by rememberSaveable { mutableStateOf(initialDate) }
@@ -121,7 +122,7 @@ private fun CreateOrderForm(
     val end = date(endText).takeIf { recurring && hasEnd }
     val dirty = recurring != startRecurring || title.isNotBlank() || amount.isNotBlank() ||
         currency != initialCurrency || note.isNotBlank() || color != initialColor ||
-        anchorText != initialDate || cycle != Cycle() || !fromFirst || hasEnd
+        anchorText != initialDate || cycle != Cycle() || !fromFirst || hasEnd || category != null
     val requestBack = rememberFormBack(dirty, back)
 
     fun save() {
@@ -138,7 +139,7 @@ private fun CreateOrderForm(
         }
         change(if (recurring) "订阅已创建" else "订单已创建", back) { ledger ->
             val created = Ledger.add(
-                ledger, values, cycle.takeIf { recurring }, anchor, !recurring || fromFirst, true, today
+                ledger, values, cycle.takeIf { recurring }, anchor, !recurring || fromFirst, true, today, category
             )
             if (end == null) created else Ledger.disable(created, created.subscriptions.last().id, end)
         }
@@ -207,6 +208,7 @@ private fun CreateOrderForm(
                 error = null
             }, { endText = it.toString(); error = null })
         }
+        CategoryField(category, data.categoryNames()) { category = it }
         LabelColorPicker(
             color,
             { color = it },
@@ -339,7 +341,7 @@ private fun CycleField(cycle: Cycle, onChange: (Cycle) -> Unit) {
 private fun EndDateField(enabled: Boolean, value: LocalDate, onToggle: (Boolean) -> Unit, onChange: (LocalDate) -> Unit) {
     ListItem(
         headlineContent = { Text("设置结束日期") },
-        trailingContent = { Switch(checked = enabled, onCheckedChange = null) },
+        trailingContent = { LiquidSwitch(checked = enabled, onCheckedChange = null) },
         modifier = Modifier.toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
     )
     if (enabled) DateField("结束日期", value, onChange)

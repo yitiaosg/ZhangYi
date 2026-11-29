@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -60,7 +59,8 @@ fun CalendarScreen(
     today: LocalDate,
     ensureMonth: (YearMonth) -> Unit,
     onBill: (BillView) -> Unit,
-    onAdd: (LocalDate) -> Unit
+    onAdd: (LocalDate) -> Unit,
+    groupByCategory: Boolean = false,
 ) {
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var selectedText by rememberSaveable { mutableStateOf(today.toString()) }
@@ -83,6 +83,7 @@ fun CalendarScreen(
                     monthText = YearMonth.from(today).toString()
                     selectedText = today.toString()
                 }) { Text("回到今天") }
+                InfoAction("日历手势", "在月历网格内左右滑动切换月份。在网格外左右滑动切换底部栏目。")
             })
         },
         floatingActionButton = {
@@ -98,24 +99,31 @@ fun CalendarScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    IconButton(onClick = { changeMonth(month.minusMonths(1)) }, enabled = month > firstCalendarMonth) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "上个月")
+                Column(Modifier.horizontalPageSwipe { step ->
+                    val next = month.plusMonths(step.toLong())
+                    if (next in firstCalendarMonth..lastCalendarMonth) changeMonth(next)
+                }) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        IconButton(onClick = { changeMonth(month.minusMonths(1)) }, enabled = month > firstCalendarMonth) {
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "上个月")
+                        }
+                        Text(month.format(MonthFormat), style = MaterialTheme.typography.titleLarge)
+                        IconButton(onClick = { changeMonth(month.plusMonths(1)) }, enabled = month < lastCalendarMonth) {
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "下个月")
+                        }
                     }
-                    Text(month.format(MonthFormat), style = MaterialTheme.typography.titleLarge)
-                    IconButton(onClick = { changeMonth(month.plusMonths(1)) }, enabled = month < lastCalendarMonth) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "下个月")
-                    }
+                    MonthGrid(month, today, selected, grouped) { selectedText = it.toString() }
                 }
-                MonthGrid(month, today, selected, grouped) { selectedText = it.toString() }
             }
             item { Text(selected.format(DayFormat), style = MaterialTheme.typography.titleMedium) }
             if (daily.isEmpty()) item { EmptyState("当天没有订单", "选择有颜色标记的日期查看订单。") }
-            items(daily, key = { it.bill.id }) { order -> BillCard(order, today, { onBill(order) }) }
+            categoryItems(daily, groupByCategory, { it.bill.id }, { it.category }) { order ->
+                BillCard(order, today, { onBill(order) })
+            }
         }
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -75,7 +74,7 @@ private enum class OrderSort(val label: String) {
     AMOUNT_ASC("金额从低到高"), AMOUNT_DESC("金额从高到低"), TITLE("订单名称")
 }
 
-private fun List<BillView>.sortOrders(sort: OrderSort, today: LocalDate, comparisonCurrency: String): List<BillView> {
+private fun List<BillView>.sortOrders(sort: OrderSort, today: LocalDate, comparisonCurrency: String, rates: Map<String, String>): List<BillView> {
     val byDate = compareBy<BillView> { it.bill.due }.thenBy { it.values.title }.thenBy { it.bill.id }
     val byLatestDate = compareByDescending<BillView> { it.bill.due }.then(byDate)
     return when (sort) {
@@ -91,7 +90,7 @@ private fun List<BillView>.sortOrders(sort: OrderSort, today: LocalDate, compari
         }
         OrderSort.AMOUNT_ASC, OrderSort.AMOUNT_DESC -> {
             val amounts = associate { view ->
-                view.bill.id to view.values.amount?.let { ExchangeRates.convert(it, view.values.currency, comparisonCurrency) }
+                view.bill.id to view.values.amount?.let { ExchangeRates.convert(it, view.values.currency, comparisonCurrency, rates) }
             }
             val byAmount = if (sort == OrderSort.AMOUNT_ASC) {
                 compareBy<BillView> { amounts[it.bill.id] }
@@ -125,7 +124,8 @@ fun DashboardScreen(
     val current = remember(views, month) { Ledger.month(views, month) }
     val filtered = dateFilter != OrderDateFilter.ALL || amountFilter != OrderAmountFilter.ALL || currencyFilter != null
     val comparisonCurrency = prefs.reportingCurrency ?: prefs.currency
-    val orders = remember(views, today, search, dateFilter, amountFilter, currencyFilter, sort, comparisonCurrency) {
+    val rates = prefs.exchangeRateOverrides
+    val orders = remember(views, today, search, dateFilter, amountFilter, currencyFilter, sort, comparisonCurrency, rates) {
         val keyword = search.trim()
         views.filter { view ->
             val values = view.values
@@ -133,8 +133,9 @@ fun DashboardScreen(
                 (currencyFilter == null || (values.amount != null && values.currency == currencyFilter)) &&
                 (keyword.isEmpty() || values.title.contains(keyword, ignoreCase = true) ||
                     values.note.contains(keyword, ignoreCase = true) || view.bill.due.contains(keyword) ||
+                    view.category?.contains(keyword, ignoreCase = true) == true ||
                     (values.amount != null && values.currency.contains(keyword, ignoreCase = true)))
-        }.sortOrders(sort, today, comparisonCurrency)
+        }.sortOrders(sort, today, comparisonCurrency, rates)
     }
     Scaffold(
         topBar = {
@@ -157,7 +158,7 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { Text(month.format(MonthFormat), style = MaterialTheme.typography.titleLarge) }
-            item { ExpenseSummaryCard("本月支出", current, prefs.reportingCurrency) }
+            item { ExpenseSummaryCard("本月支出", current, prefs.reportingCurrency, rates) }
             item {
                 OutlinedTextField(
                     value = search,
@@ -206,7 +207,9 @@ fun DashboardScreen(
                     }
                 }
             }
-            items(orders, key = { it.bill.id }) { order -> BillCard(order, today, { onBill(order) }) }
+            categoryItems(orders, prefs.groupByCategory, { it.bill.id }, { it.category }) { order ->
+                BillCard(order, today, { onBill(order) })
+            }
         }
     }
     if (filterOpen) {
