@@ -60,7 +60,7 @@ class AppSmokeTest {
         compose.onNodeWithText(newName).assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
 
-        waitForText("本月支出")
+        compose.onNodeWithText("账易").assertIsDisplayed()
         compose.onNodeWithText("日历").performClick()
         compose.onNodeWithText("回到今天").assertExists()
         compose.onNodeWithText("订阅").performClick()
