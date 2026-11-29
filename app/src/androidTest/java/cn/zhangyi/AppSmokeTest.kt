@@ -3,6 +3,7 @@ package cn.zhangyi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -70,7 +71,7 @@ class AppSmokeTest {
         compose.onNodeWithText(newName).assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
 
-        compose.onNodeWithText("账易").assertIsDisplayed()
+        compose.waitUntil(15_000) { compose.onNodeWithText("账易").isDisplayed() }
         compose.onNodeWithText("日历").performClick()
         compose.onNodeWithText("回到今天").assertExists()
         compose.onNodeWithText("订阅").performClick()
