@@ -1,0 +1,2 @@
+2806ed941f65cba897fbf7fbb59271bfa774b82113d5ff3e7df2e9b5eb1d0398  zhangyi-v1.2.3.apk
+1ef903ab854bd2e9a4afaaa2ca5f86e07252e9935aeaf6ac28fd28c7751a8cd1  THIRD_PARTY_NOTICES-v1.2.3.zip
