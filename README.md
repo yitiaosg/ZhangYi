@@ -72,7 +72,7 @@ Debug APK 使用调试签名，覆盖安装要求设备上已有安装包使用�
 
 GitHub Actions 在推送 `main`、提交 PR 或手动触发时运行单元测试、Release Lint、Debug/未签名 Release 构建，并保存短期构建产物。工作流只读仓库，不接触发布密钥，不自动发布 APK。
 
-v1.2.2 通过了 38 项单元测试、19 项 Android 15 模拟器测试和 Release Lint。界面测试覆盖 Liquid Glass 底栏、开关与滑块的点击、拖动和按压效果。 [验证记录](VERIFICATION.md) · [GitHub Actions](https://github.com/yitiaosg/ZhangYi/actions/runs/46329413081)
+v1.2.3 通过了 38 项单元测试、22 项 Android 15 模拟器测试和 Release Lint。界面测试覆盖底栏点击与按住拖动、月份与主栏目的滑动过渡，以及列表中开关的点按。 [验证记录](VERIFICATION.md) · [GitHub Actions](https://github.com/yitiaosg/ZhangYi/actions/runs/46336052094)
 
 无金额订单可作为看板和日历上的提醒条目。当前版本无系统通知、云同步、合并导入或加密备份。 [架构说明](docs/ARCHITECTURE.md) · [更新日志](CHANGELOG.md)
 
