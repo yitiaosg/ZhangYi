@@ -97,4 +97,6 @@ jobs:
             grep -Eq '^OK \([0-9]+ tests\)' instrumentation.log
       - if: always()
         name: 测试摘要
-        run: grep -E 'INSTRUMENTATION_STATUS: (class|test|stack)=|^OK|FAILURES|Tests run' instrumentation.log | grep -B2 -A12 'stack=' | head -200 || tail -60 instrumentation.log || true
+        run: |
+          grep -E 'FAILURES|^OK|Tests run' instrumentation.log || true
+          grep -A14 'INSTRUMENTATION_STATUS: stack=' instrumentation.log | head -200 || true
