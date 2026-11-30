@@ -93,6 +93,8 @@ class AppSmokeTest {
         compose.onNodeWithText("首次日期：$selected").assertExists()
         compose.onNodeWithText("单次").performClick()
         compose.onNodeWithText("分类").performScrollTo().performClick()
+        waitForText("新建分类…")
+        compose.onNodeWithText("新建分类…").performClick()
         waitForText("新分类名称")
         compose.onNodeWithText("新分类名称").performTextInput("日常")
         compose.onNodeWithText("使用新分类").performClick()

@@ -1,73 +1,150 @@
 package cn.zhangyi
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.zhangyi.ui.LiquidSwitch
 import cn.zhangyi.ui.LiquidTabBar
+import cn.zhangyi.ui.LiquidValueSlider
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class LiquidControlsUiTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun holdingGlassControlsRevealsMoreBackdropUntilRelease() {
+    @Test fun dockSelectsTabsOverRecordedBackdrop() {
+        var selected by mutableIntStateOf(0)
         compose.setContent {
-            MaterialTheme {
-                Box(Modifier.fillMaxSize().background(Color.Magenta).testTag("scene")) {
-                    Box(Modifier.align(Alignment.TopCenter).padding(top = 32.dp)) {
-                        Box(Modifier.testTag("switch")) {
-                            LiquidSwitch(checked = false, onCheckedChange = {})
-                        }
-                    }
+            MaterialTheme(lightColorScheme()) {
+                val backdrop = rememberLayerBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(Color.Magenta))
                     Box(Modifier.align(Alignment.BottomCenter)) {
-                        LiquidTabBar(listOf("看板", "日历"), listOf(Icons.Outlined.Home, Icons.Outlined.DateRange), 0) {}
+                        LiquidTabBar(listOf("看板", "日历"), listOf(Icons.Outlined.Home, Icons.Outlined.DateRange), selected, backdrop) {
+                            selected = it
+                        }
                     }
                 }
             }
         }
-
-        checkBackdropWhileHeld(compose.onNodeWithTag("switch"), sampleX = 0.78f)
-        checkBackdropWhileHeld(compose.onNodeWithText("日历"), sampleX = 0.23f)
+        compose.onNodeWithText("看板").assertIsSelected()
+        compose.onNodeWithText("日历").performClick()
+        compose.waitForIdle()
+        assertEquals(1, selected)
+        compose.onNodeWithText("日历").assertIsSelected()
     }
 
-    private fun checkBackdropWhileHeld(control: SemanticsNodeInteraction, sampleX: Float) {
-        val bounds = control.fetchSemanticsNode().boundsInRoot
-        val x = (bounds.left + bounds.width * sampleX).toInt()
-        val y = bounds.center.y.toInt()
-        fun green() = compose.onNodeWithTag("scene").captureToImage().toPixelMap()[x, y].green
+    @Test fun switchTogglesOnTapAndRowTogglesExactlyOnce() {
+        var direct by mutableStateOf(false)
+        var row by mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme(lightColorScheme()) {
+                Column(Modifier.padding(24.dp)) {
+                    Box(Modifier.testTag("direct")) { LiquidSwitch(direct, { direct = it }) }
+                    val interaction = remember { MutableInteractionSource() }
+                    Box(
+                        Modifier.fillMaxWidth().testTag("row").toggleable(
+                            row, interactionSource = interaction, indication = LocalIndication.current,
+                            role = Role.Switch, onValueChange = { row = it },
+                        ),
+                    ) {
+                        Text("行开关")
+                        Box(Modifier.align(Alignment.CenterEnd)) { LiquidSwitch(row, null, interaction) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("direct").performClick()
+        compose.waitForIdle()
+        assertTrue(direct)
+        compose.onNodeWithTag("row").performClick()
+        compose.waitForIdle()
+        assertTrue(row)
+        compose.onNodeWithTag("row").performClick()
+        compose.waitForIdle()
+        assertTrue(!row)
+    }
 
-        val idle = green()
-        control.performTouchInput { down(center) }
-        compose.mainClock.advanceTimeBy(650)
-        val held = green()
-        control.performTouchInput { up() }
-        compose.mainClock.advanceTimeBy(650)
-        assertTrue("Held glass should reveal more of the magenta backdrop", held < idle - 0.15f)
-        assertTrue("Released glass should restore its tint", abs(green() - idle) < 0.08f)
+    @Test fun heldSwitchThumbTurnsIntoClearGlass() {
+        compose.setContent {
+            MaterialTheme(lightColorScheme()) {
+                Box(Modifier.fillMaxSize().background(Color.White).testTag("scene")) {
+                    Box(Modifier.align(Alignment.Center).testTag("switch")) {
+                        LiquidSwitch(checked = true, onCheckedChange = {}, containerColor = Color.White)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val bounds = compose.onNodeWithTag("switch").fetchSemanticsNode().boundsInRoot
+        // The checked thumb sits on the right side of the green track.
+        val x = (bounds.left + bounds.width * 0.66f).toInt()
+        val y = bounds.center.y.toInt()
+        fun pixel() = compose.onNodeWithTag("scene").captureToImage().toPixelMap()[x, y]
+
+        val idle = pixel()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("switch").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(600)
+        val held = pixel()
+        compose.onNodeWithTag("switch").performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        val change = abs(held.red - idle.red) + abs(held.green - idle.green) + abs(held.blue - idle.blue)
+        assertTrue("Pressed thumb should reveal the refracted track (idle=$idle held=$held)", change > 0.15f)
+    }
+
+    @Test fun sliderDragChangesValue() {
+        var value by mutableFloatStateOf(0f)
+        compose.setContent {
+            MaterialTheme(lightColorScheme()) {
+                Box(Modifier.padding(32.dp).testTag("slider")) {
+                    LiquidValueSlider(value, { value = it }, -1f..1f)
+                }
+            }
+        }
+        compose.onNodeWithTag("slider").performTouchInput { swipeRight(startX = centerX, endX = right - 4f) }
+        compose.waitForIdle()
+        assertTrue("Dragging right should raise the value, got $value", value > 0.5f)
     }
 }

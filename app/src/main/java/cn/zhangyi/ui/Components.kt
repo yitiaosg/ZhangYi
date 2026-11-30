@@ -3,6 +3,7 @@ package cn.zhangyi.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -19,9 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cn.zhangyi.domain.*
+import cn.zhangyi.ui.prism.PrismMenuItem
+import cn.zhangyi.ui.prism.PrismPopupMenu
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -101,11 +105,19 @@ fun DateField(label: String, value: LocalDate, onChange: (LocalDate) -> Unit, mo
 @Composable
 fun ChoiceField(label: String, value: String, options: List<Pair<String, String>>, onChange: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(value = options.firstOrNull { it.first == value }?.second ?: value, onValueChange = {}, readOnly = true, label = { Text(label) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable))
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { (key, text) -> DropdownMenuItem(text = { Text(text) }, onClick = { onChange(key); expanded = false }) }
-        }
+    Box {
+        OutlinedTextField(
+            value = options.firstOrNull { it.first == value }?.second ?: value, onValueChange = {}, readOnly = true,
+            label = { Text(label) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // The read-only field only displays the choice; this layer opens prism_ui's popup menu.
+        Box(Modifier.matchParentSize().clickable(role = Role.DropdownList, onClickLabel = label) { expanded = true })
+        PrismPopupMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            items = options.map { (key, text) -> PrismMenuItem(text, checked = key == value, onPressed = { onChange(key) }) },
+        )
     }
 }
 @Composable

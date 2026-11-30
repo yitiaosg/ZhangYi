@@ -304,7 +304,11 @@ private fun SubscriptionFilterDialog(
                 ) { state = SubscriptionVisibility.valueOf(it) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("仅无金额提醒", Modifier.weight(1f))
-                    LiquidSwitch(checked = remindersOnly, onCheckedChange = { remindersOnly = it })
+                    LiquidSwitch(
+                        checked = remindersOnly,
+                        onCheckedChange = { remindersOnly = it },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    )
                 }
                 if (!remindersOnly) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

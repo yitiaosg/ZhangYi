@@ -38,7 +38,7 @@ jobs:
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: 安装固定 SDK 版本
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
 
       - name: 单元测试、静态检查与构建
         run: ./gradlew --no-daemon --stacktrace testDebugUnitTest lintRelease assembleDebug assembleRelease

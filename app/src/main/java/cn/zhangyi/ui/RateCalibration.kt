@@ -7,7 +7,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cn.zhangyi.domain.ExchangeRates
@@ -54,14 +56,19 @@ internal fun RateCalibrationDialog(
                     supportingText = { Text(result.exceptionOrNull()?.message ?: "内置参考 ${reference.toPlainString()}") },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Slider(
-                    value = sliderValue.coerceIn(sliderRange),
-                    valueRange = sliderRange,
-                    onValueChange = {
-                        input = BigDecimal.valueOf(exp(it.toDouble())).setScale(8, RoundingMode.HALF_UP)
-                            .stripTrailingZeros().toPlainString()
-                    },
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("÷4", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LiquidValueSlider(
+                        value = sliderValue.coerceIn(sliderRange),
+                        valueRange = sliderRange,
+                        onValueChange = {
+                            input = BigDecimal.valueOf(exp(it.toDouble())).setScale(8, RoundingMode.HALF_UP)
+                                .stripTrailingZeros().toPlainString()
+                        },
+                        modifier = Modifier.weight(1f).testTag("rateSlider"),
+                    )
+                    Text("×4", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 TextButton(
                     enabled = input != reference.toPlainString() || saved != null,
                     onClick = { input = reference.toPlainString() },

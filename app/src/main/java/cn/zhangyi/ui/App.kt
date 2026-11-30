@@ -17,6 +17,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import cn.zhangyi.domain.*
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
@@ -56,12 +58,15 @@ fun ZhangYiApp(vm: LedgerViewModel) {
     val onSubscription: (String) -> Unit = { nav.navigate("sub/$it") }
     val back: () -> Unit = { nav.popBackStack() }
     ZhangYiTheme(prefs) {
+        // The dock refracts the pages recorded into this layer (AndroidLiquidGlass backdrop).
+        val pageBackdrop = rememberLayerBackdrop()
         Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
             if (rootIndex >= 0 && ready && fatal == null) LiquidTabBar(
                 listOf("看板", "日历", "订阅", "设置"),
                 listOf(Icons.Outlined.Home, Icons.Outlined.DateRange, Icons.AutoMirrored.Outlined.List, Icons.Outlined.Settings),
                 rootIndex,
-                ::selectRoot,
+                pageBackdrop,
+                onSelect = ::selectRoot,
             )
         }) { padding ->
             val swipe = if (rootIndex >= 0 && ready && fatal == null) {
@@ -69,7 +74,7 @@ fun ZhangYiApp(vm: LedgerViewModel) {
             } else Modifier
             // Scroll ends and action buttons leave room for the dock that overlays the screen.
             val dockClearance = padding.calculateBottomPadding()
-            Box(Modifier.fillMaxSize().then(swipe)) {
+            Box(Modifier.fillMaxSize().layerBackdrop(pageBackdrop).then(swipe)) {
                 if (!ready || fatal != null) {
                     Scaffold(topBar = { PageBar("账易") }, contentWindowInsets = PageInsets) { inset ->
                         Column(Modifier.padding(inset)) {
