@@ -1,5 +1,13 @@
 # 更新日志
 
+## v1.2.2
+
+- 悬浮底栏、开关和汇率校准滑块改用 AndroidLiquidGlass 的 LiquidBottomTabs、LiquidToggle、LiquidSlider 组件，通过其 backdrop 库渲染折射、模糊与高光。底栏指示器可直接拖动切换栏目。
+- 币种、分类和下拉选项菜单改用移植自 prism_ui 的锚定弹出菜单：分组标题、分隔线、勾选标记、按压底色与展开弹簧参数取自原项目。币种菜单保留搜索。
+- 新建分类移到分类菜单末尾的「新建分类…」。
+- 工具链升级至 Kotlin 2.3.10、Compose 1.10.3、AGP 8.13.2、Gradle 8.14.3，compileSdk 36。
+- 安装包包含 GPL-3.0 的 prism_ui 移植代码，整体按 GPL-3.0 分发；原创源码仍为 MIT。
+
 ## v1.2.1
 
 - 按住底栏栏目或玻璃开关时，底色会逐渐变透明，松手后恢复。

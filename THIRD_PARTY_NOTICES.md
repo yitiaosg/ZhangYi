@@ -2,6 +2,8 @@
 
 账易自身的原创代码与文档采用根目录的 MIT 许可。第三方组件继续适用各自许可证，不因项目使用 MIT 而变更。
 
+自 v1.2.2 起，APK 包含移植自 prism_ui 的 GPL-3.0 代码（`app/src/main/java/cn/zhangyi/ui/prism/`），因此安装包作为整体按 GPL-3.0 分发，对应源码即本仓库。
+
 本清单依据实际解析的 Release 运行时、JVM 测试和 Android 仪器测试依赖生成，共104项。Maven POM 未声明许可的 Guava ListenableFuture、javax.inject 和 Hamcrest，另核对了对应版本的源码/父POM与随包许可证；证据类型见 `docs/dependency-licenses.json`。
 
 - Release 运行依赖：Apache-2.0 与 BSD-3-Clause，保留原许可和版权声明后可与 MIT 项目共同发布。
@@ -13,8 +15,8 @@
 
 ## 明确版权声明
 
-- AndroidLiquidGlass 折射着色器：Copyright 2025 Kyant，源文件许可为 Apache-2.0。账易将其适配为统一圆角的 Android AGSL 着色器，用于底部栏目和开关。许可证见 `LICENSES/Apache-2.0.txt`。 [上游固定修订](https://github.com/Kyant0/AndroidLiquidGlass/blob/eb4a0ea2e17542ea28c2e71088f7dd9acf77aad5/backdrop/src/commonMain/kotlin/com/kyant/backdrop/internal/Shaders.kt)
-- prism_ui 的分组菜单和选中标记提供了设计参考，账易的币种菜单由 Compose 独立实现。 [上游项目](https://github.com/chen08209/prism_ui/tree/ace24eedff50bcf66c0d052076e6f490629f80a5)
+- AndroidLiquidGlass：Copyright 2025 Kyant，Apache-2.0。运行时依赖 `io.github.kyant0:backdrop:1.0.6` 与 `io.github.kyant0:shapes:1.2.0`。`app/src/main/java/cn/zhangyi/ui/liquid/` 中的 `LiquidBottomTabs`、`LiquidBottomTab`、`LiquidToggle`、`LiquidSlider`、`DampedDragAnimation`、`InteractiveHighlight`、`DragGestureInspector` 复制自其示例应用，每个文件头注明来源与改动。许可证见 `LICENSES/Apache-2.0.txt`。 [上游固定修订](https://github.com/Kyant0/AndroidLiquidGlass/tree/896a94a3ade1cc1a940b92365f942a34971fecda/catalog/src/main/java/com/kyant/backdrop/catalog)
+- prism_ui：Copyright chen08209，GPL-3.0。`app/src/main/java/cn/zhangyi/ui/prism/PrismPopupMenu.kt` 是其 `lib/popup.dart`、`lib/liquid_glass.dart`（menuShadows）、`lib/surface.dart`、`lib/divider.dart` 与 `lib/icons/glyphs.dart` 的 Compose 移植，按 GPL-3.0 授权。许可证见 `LICENSES/GPL-3.0.txt`，APK 内同时附带。 [上游固定修订](https://github.com/chen08209/prism_ui/tree/ace24eedff50bcf66c0d052076e6f490629f80a5)
 - AndroidX：Copyright The Android Open Source Project，依各组件原声明。
 - Kotlin / kotlinx：Copyright JetBrains s.r.o. and Kotlin Programming Language contributors，依各组件原声明。
 - Protobuf（DataStore shaded runtime）：Copyright 2008 Google Inc. All rights reserved. 详见 `LICENSES/BSD-3-Clause-Protobuf.txt`。

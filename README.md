@@ -18,7 +18,8 @@
 
 支持 **Android 8.0 及以上**（minSdk 26）。
 
-- **最新版 v1.2.1**（versionCode 5）沿用 v1.1.x 的发布签名，可从 v1.1.0、v1.1.1 或 v1.2.0 直接覆盖安装。 [下载 APK](https://github.com/yitiaosg/ZhangYi/releases/download/v1.2.1/zhangyi-v1.2.1.apk) · [发布说明与校验文件](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.1)
+- **最新版 v1.2.2**（versionCode 6）沿用 v1.1.x 的发布签名，可从 v1.1.0 及之后的版本直接覆盖安装。 [下载 APK](https://github.com/yitiaosg/ZhangYi/releases/download/v1.2.2/zhangyi-v1.2.2.apk) · [发布说明与校验文件](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.2)
+- **v1.2.1** 是上一版的签名 APK。 [v1.2.1 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.1)
 - **v1.2.0** 提供初版玻璃组件与汇率校准。 [v1.2.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.0)
 - **v1.1.1** 提供上一版的签名 APK。 [v1.1.1 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.1)
 - **v1.1.0** 提供上一版的签名 APK。 [v1.1.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.0)
@@ -26,7 +27,7 @@
 
 ### 从 v1.0.0 迁移
 
-原发布密钥已丢失，v1.1.0 起使用新签名。Android 覆盖安装要求签名一致，已有 v1.0.0 的用户请在旧版设置导出完整 JSON 备份，保存到应用外并确认可访问后再卸载旧版。安装 v1.2.1 后，在设置中导入备份并恢复所选内容。旧付款的实际金额会迁移为订单金额，沿用原订单日期。首次安装可直接使用 v1.2.1 APK。
+原发布密钥已丢失，v1.1.0 起使用新签名。Android 覆盖安装要求签名一致，已有 v1.0.0 的用户请在旧版设置导出完整 JSON 备份，保存到应用外并确认可访问后再卸载旧版。安装 v1.2.2 后，在设置中导入备份并恢复所选内容。旧付款的实际金额会迁移为订单金额，沿用原订单日期。首次安装可直接使用 v1.2.2 APK。
 
 ### 体验开发版本
 
@@ -52,8 +53,8 @@ Debug APK 使用调试签名，覆盖安装要求设备上已有安装包使用�
 技术栈：Kotlin、Jetpack Compose、Material 3、Navigation Compose、ViewModel、StateFlow、Coroutines、Room 与 DataStore，单 Activity。
 
 - JDK **17**；Android Studio Meerkat（2024.3.2）或兼容的新稳定版本。
-- Android SDK Platform **35**、Build Tools **35.0.0**。
-- 固定 Gradle Wrapper **8.11.1**、AGP **8.9.2**、Kotlin **2.1.20**、Compose BOM **2025.04.01**、Room **2.7.1**。
+- Android SDK Platform **36**、Build Tools **35.0.0**。
+- 固定 Gradle Wrapper **8.14.3**、AGP **8.13.2**、Kotlin **2.3.10**、KSP **2.3.6**、Compose **1.10.3**、Material 3 **1.4.0**、Room **2.7.1**。
 - 配置 `ANDROID_HOME`，或在本地 `local.properties` 指定 `sdk.dir`。该文件不提交到 Git。
 
 ```sh
@@ -64,7 +65,7 @@ Debug APK 使用调试签名，覆盖安装要求设备上已有安装包使用�
 
 无签名配置时，Release 输出为 `app/build/outputs/apk/release/app-release-unsigned.apk`。正式签名从仓库外的配置文件或环境变量读取，开启签名后的构建中间文件也放在仓库外；不会自动创建或替换密钥。配置与后续发布步骤见 [RELEASING.md](RELEASING.md)。
 
-`minSdk 26` 直接支持 `java.time.LocalDate`；`compileSdk/targetSdk 35` 使用固定稳定工具链并适配边到边显示。后续商店发布需按届时政策升级 targetSdk 并回归。
+`minSdk 26` 直接支持 `java.time.LocalDate`；backdrop 库要求 Compose 1.10，因此 `compileSdk` 为 36，`targetSdk` 仍为 35 并适配边到边显示。后续商店发布需按届时政策升级 targetSdk 并回归。
 
 ## 自动化与验证
 
@@ -78,7 +79,13 @@ v1.2.1 通过了 38 项单元测试、16 项 Android 15 模拟器测试和 Relea
 
 开发者与版权持有人为本仓库所有者 [yitiaosg](https://github.com/yitiaosg)，负责维护与发布。原创项目代码和文档按 [MIT License](LICENSE) 开源，版权归项目所有者所有。
 
-**本项目由 OpenAI Codex 辅助开发。** 第三方依赖仍保留各自许可，不因本项目采用 MIT 而重新许可；完整清单、兼容性说明及版权声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+**本项目由 OpenAI Codex 与 Anthropic Claude Code 辅助开发。** 第三方依赖保留各自许可，不因本项目采用 MIT 而重新许可；完整清单与版权声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-- **AndroidLiquidGlass（Apache-2.0）**。悬浮底栏和开关适配了项目的圆角折射着色器与弹性动效。按住时玻璃底色渐透，松手后恢复。Android 13 及以上支持硬件折射效果，更早的版本使用渐变玻璃样式。 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
-- **prism_ui（GPL-3.0）**。币种菜单参考其分组列表、圆角菜单和勾选样式，使用 Jetpack Compose 独立实现。 [chen08209/prism_ui](https://github.com/chen08209/prism_ui)
+### 使用的开源项目
+
+| 项目 | 许可 | 在账易中的用途 |
+|---|---|---|
+| [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) | Apache-2.0 | 以 Maven 依赖 `io.github.kyant0:backdrop:1.0.6` 引入其 backdrop 库（含依赖 `io.github.kyant0:shapes`），负责折射、模糊、色彩增强与高光渲染。悬浮底栏、开关和汇率校准滑块直接使用其示例应用中的 `LiquidBottomTabs`、`LiquidToggle`、`LiquidSlider` 与 `DampedDragAnimation`、`InteractiveHighlight`、`DragGestureInspector` 源码，固定在 [`896a94a`](https://github.com/Kyant0/AndroidLiquidGlass/tree/896a94a3ade1cc1a940b92365f942a34971fecda/catalog/src/main/java/com/kyant/backdrop/catalog)，见 `app/src/main/java/cn/zhangyi/ui/liquid/`。改动仅限包名、跟随应用深浅色、开关在整行点击时只显示动效，以及为栏目补充选中状态。 |
+| [chen08209/prism_ui](https://github.com/chen08209/prism_ui) | GPL-3.0 | 这是 Flutter 库，不能直接在 Compose 中调用。`app/src/main/java/cn/zhangyi/ui/prism/PrismPopupMenu.kt` 将其 `popup.dart` 等文件的锚定弹出菜单移植到 Compose，固定在 [`ace24ee`](https://github.com/chen08209/prism_ui/tree/ace24eedff50bcf66c0d052076e6f490629f80a5)。尺寸、分组、勾选图形、按压底色、阴影和弹簧参数沿用原项目，用于币种、分类和下拉选项菜单。 |
+
+**许可说明**：`ui/prism` 中的移植代码是 prism_ui 的衍生作品，按 [GPL-3.0](LICENSES/GPL-3.0.txt) 授权。因此自 v1.2.2 起，**包含该代码的 APK 整体按 GPL-3.0 分发**，完整对应源码即本仓库。其余原创文件仍可按 MIT 单独使用，MIT 与 GPL-3.0 兼容。
