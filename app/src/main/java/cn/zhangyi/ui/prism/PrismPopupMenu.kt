@@ -147,7 +147,7 @@ fun PrismPopupMenu(
         ) { if (it) 1f else 0f }
         val opening = transition.targetState
         val dark = ColorSchemeIsDark
-        val shadowColor = MaterialTheme.colorScheme.shadow.copy(alpha = 0.118f * if (dark) 1.5f else 1f)
+        val shadowColor = Color.Black.copy(alpha = 0.118f * if (dark) 1.5f else 1f)
         Box(
             modifier
                 .padding(bottom = 8.dp) // room for menuShadows' (0, 8) offset
