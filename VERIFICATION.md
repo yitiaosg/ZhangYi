@@ -1,5 +1,12 @@
 # 验证记录
 
+## v1.2.2 · 2026-11-30
+
+- 使用 Kotlin 2.3.10、Compose 1.10.3、AGP 8.13.2 与 compileSdk 36 构建。38 项单元测试和 Release Lint 通过（0 项错误）。 [构建与模拟器测试](https://github.com/yitiaosg/ZhangYi/actions/runs/46329413081)
+- Android 15 模拟器通过 19 项测试。新增的 4 项界面测试覆盖：AndroidLiquidGlass 底栏点击切换与选中状态、开关单击切换且整行点击只切换一次、按住开关时玻璃滑块透出轨道，以及拖动滑块改变数值。分类菜单改用移植的 prism_ui 弹出菜单后，从日历新增并绑定分类的测试仍然通过。
+- 用于签名的未签名 Release 与上述验证来自同一源码，仅更新了随包依赖许可清单。签名包包名为 `cn.zhangyi`，版本 1.2.2（versionCode 6），minSdk 26，targetSdk 35。
+- v2、v3 签名通过校验，签名证书 SHA-256 为 `69f7e77a223ab62d00f4ed53e9fae926c9b1df02b9d3eca78bfd5d88f844b7b7`，与 v1.1.0 至 v1.2.1 一致。未压缩条目 4 字节对齐，原生库 16 KiB 对齐。
+
 ## v1.2.1 · 2026-11-29
 
 - 38 项单元测试通过。Release Lint 报告 0 项错误和 13 条依赖更新提示。 [构建检查](https://github.com/yitiaosg/ZhangYi/actions/runs/46271909241)
