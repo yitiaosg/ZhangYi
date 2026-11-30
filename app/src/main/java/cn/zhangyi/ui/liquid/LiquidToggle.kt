@@ -3,8 +3,10 @@
  * file catalog/src/main/java/com/kyant/backdrop/catalog/components/LiquidToggle.kt at revision 896a94a.
  * Copyright 2025 Kyant. Licensed under the Apache License, Version 2.0:
  * http://www.apache.org/licenses/LICENSE-2.0
- * Modified for ZhangYi: package name changed; light/dark follows the app theme; optional
- * display-only mode (`pressed`) for toggles whose whole list row handles the click.
+ * Modified for ZhangYi: package name changed; colors come from the caller (Material You scheme);
+ * the whole switch handles its own touches (press shows the glass at once, drag, tap) and consumes
+ * them, so it also works inside a toggleable list row, whose press can drive the glass (`pressed`);
+ * switch semantics are optional for rows that already expose them.
  */
 package cn.zhangyi.ui.liquid
 
@@ -14,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -32,6 +34,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
@@ -50,28 +59,26 @@ import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlin.math.abs
 
 @Composable
 fun LiquidToggle(
     selected: () -> Boolean,
     onSelect: (Boolean) -> Unit,
     backdrop: Backdrop,
+    accentColor: Color,
+    trackColor: Color,
     modifier: Modifier = Modifier,
     pressed: (() -> Boolean)? = null,
+    standalone: Boolean = true,
 ) {
-    val isLightTheme = isLightLiquidTheme()
-    val accentColor =
-        if (isLightTheme) Color(0xFF34C759)
-        else Color(0xFF30D158)
-    val trackColor =
-        if (isLightTheme) Color(0xFF787878).copy(0.2f)
-        else Color(0xFF787880).copy(0.36f)
-
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val dragWidth = with(density) { 20f.dp.toPx() }
     val animationScope = rememberCoroutineScope()
-    var didDrag by remember { mutableStateOf(false) }
+    val currentSelected by rememberUpdatedState(selected)
+    val select by rememberUpdatedState(onSelect)
     var fraction by remember { mutableFloatStateOf(if (selected()) 1f else 0f) }
     val dampedDragAnimation = remember(animationScope) {
         DampedDragAnimation(
@@ -82,25 +89,8 @@ fun LiquidToggle(
             initialScale = 1f,
             pressedScale = 1.5f,
             onDragStarted = {},
-            onDragStopped = {
-                if (didDrag) {
-                    fraction = if (targetValue >= 0.5f) 1f else 0f
-                    onSelect(fraction == 1f)
-                    didDrag = false
-                } else {
-                    fraction = if (selected()) 0f else 1f
-                    onSelect(fraction == 1f)
-                }
-            },
-            onDrag = { _, dragAmount ->
-                if (!didDrag) {
-                    didDrag = dragAmount.x != 0f
-                }
-                val delta = dragAmount.x / dragWidth
-                fraction =
-                    if (isLtr) (fraction + delta).fastCoerceIn(0f, 1f)
-                    else (fraction - delta).fastCoerceIn(0f, 1f)
-            }
+            onDragStopped = {},
+            onDrag = { _, _ -> }
         )
     }
     LaunchedEffect(dampedDragAnimation) {
@@ -109,8 +99,8 @@ fun LiquidToggle(
                 dampedDragAnimation.updateValue(fraction)
             }
     }
-    LaunchedEffect(selected) {
-        snapshotFlow { selected() }
+    LaunchedEffect(dampedDragAnimation) {
+        snapshotFlow { currentSelected() }
             .collectLatest { isSelected ->
                 val target = if (isSelected) 1f else 0f
                 if (target != fraction) {
@@ -120,19 +110,68 @@ fun LiquidToggle(
             }
     }
 
+    // A press on the enclosing row also turns the thumb into clear glass.
     if (pressed != null) {
         LaunchedEffect(dampedDragAnimation) {
             snapshotFlow { pressed() }
+                .drop(1)
                 .collectLatest { isPressed ->
                     if (isPressed) dampedDragAnimation.press() else dampedDragAnimation.release()
                 }
         }
     }
 
+    // The whole switch takes its own touches: the glass shows as soon as it is held, a drag moves
+    // the thumb, a tap toggles, and consuming the events keeps an enclosing row from toggling again.
+    val gestures = Modifier.pointerInput(isLtr, dragWidth) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            down.consume()
+            dampedDragAnimation.press()
+            var dragged = false
+            var lifted = false
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) {
+                    change.consume()
+                    lifted = true
+                    break
+                }
+                if (!dragged && abs(change.position.x - down.position.x) > viewConfiguration.touchSlop) {
+                    dragged = true
+                }
+                val dx = change.positionChange().x
+                if (dragged && dx != 0f) {
+                    val delta = dx / dragWidth
+                    fraction =
+                        if (isLtr) (fraction + delta).fastCoerceIn(0f, 1f)
+                        else (fraction - delta).fastCoerceIn(0f, 1f)
+                }
+                change.consume()
+            }
+            if (lifted) {
+                fraction = if (dragged) (if (fraction >= 0.5f) 1f else 0f) else (if (currentSelected()) 0f else 1f)
+                select(fraction == 1f)
+            } else {
+                fraction = if (currentSelected()) 1f else 0f
+            }
+            dampedDragAnimation.release()
+        }
+    }
+
     val trackBackdrop = rememberLayerBackdrop()
 
     Box(
-        modifier,
+        modifier
+            .then(
+                if (standalone) Modifier.semantics {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(currentSelected())
+                    this.onClick(label = null) { fraction = if (currentSelected()) 0f else 1f; select(fraction == 1f); true }
+                } else Modifier
+            )
+            .then(gestures),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
@@ -155,10 +194,6 @@ fun LiquidToggle(
                         if (isLtr) lerp(padding, padding + dragWidth, fraction)
                         else lerp(-padding, -(padding + dragWidth), fraction)
                 }
-                .then(
-                    if (pressed != null) Modifier
-                    else Modifier.semantics { role = Role.Switch }.then(dampedDragAnimation.modifier)
-                )
                 .drawBackdrop(
                     backdrop = rememberCombinedBackdrop(
                         backdrop,

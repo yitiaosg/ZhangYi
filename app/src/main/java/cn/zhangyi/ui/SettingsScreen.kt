@@ -198,7 +198,7 @@ private fun SettingsToggle(title: String, detail: String, checked: Boolean, onCh
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
-        trailingContent = { LiquidSwitch(checked, null, interaction) },
+        trailingContent = { LiquidSwitch(checked, onChange, interaction, containerColor = MaterialTheme.colorScheme.background) },
         modifier = Modifier.toggleable(
             checked, interactionSource = interaction, indication = LocalIndication.current,
             role = Role.Switch, onValueChange = onChange,

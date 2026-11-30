@@ -343,7 +343,7 @@ private fun EndDateField(enabled: Boolean, value: LocalDate, onToggle: (Boolean)
     val interaction = remember { MutableInteractionSource() }
     ListItem(
         headlineContent = { Text("设置结束日期") },
-        trailingContent = { LiquidSwitch(checked = enabled, onCheckedChange = null, interaction = interaction) },
+        trailingContent = { LiquidSwitch(checked = enabled, onCheckedChange = onToggle, interaction = interaction) },
         modifier = Modifier.toggleable(
             enabled, interactionSource = interaction, indication = LocalIndication.current,
             role = Role.Switch, onValueChange = onToggle,

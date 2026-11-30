@@ -3,7 +3,7 @@
  * file catalog/src/main/java/com/kyant/backdrop/catalog/components/LiquidSlider.kt at revision 896a94a.
  * Copyright 2025 Kyant. Licensed under the Apache License, Version 2.0:
  * http://www.apache.org/licenses/LICENSE-2.0
- * Modified for ZhangYi: package name changed; light/dark follows the app theme.
+ * Modified for ZhangYi: package name changed; colors come from the caller (the app's Material You scheme).
  */
 package cn.zhangyi.ui.liquid
 
@@ -58,16 +58,10 @@ fun LiquidSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     visibilityThreshold: Float,
     backdrop: Backdrop,
+    accentColor: Color,
+    trackColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val isLightTheme = isLightLiquidTheme()
-    val accentColor =
-        if (isLightTheme) Color(0xFF0088FF)
-        else Color(0xFF0091FF)
-    val trackColor =
-        if (isLightTheme) Color(0xFF787878).copy(0.2f)
-        else Color(0xFF787880).copy(0.36f)
-
     val trackBackdrop = rememberLayerBackdrop()
 
     BoxWithConstraints(

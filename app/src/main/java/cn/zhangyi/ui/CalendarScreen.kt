@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,11 +36,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,10 +54,17 @@ import cn.zhangyi.domain.Ledger
 import cn.zhangyi.domain.date
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.launch
 
 private val firstCalendarMonth = YearMonth.from(Ledger.earliestDate)
 private val lastCalendarMonth = YearMonth.from(Ledger.latestDate)
 private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
+private val monthCount = (ChronoUnit.MONTHS.between(firstCalendarMonth, lastCalendarMonth) + 1).toInt()
+private fun pageOf(month: YearMonth): Int = ChronoUnit.MONTHS.between(firstCalendarMonth, month).toInt().coerceIn(0, monthCount - 1)
+private fun monthOf(page: Int): YearMonth = firstCalendarMonth.plusMonths(page.toLong())
+private fun ordersByDay(views: List<BillView>, month: YearMonth): Map<LocalDate, List<BillView>> =
+    Ledger.month(views, month).groupBy { date(it.bill.due) }
 
 @Composable
 fun CalendarScreen(
@@ -68,14 +80,30 @@ fun CalendarScreen(
     var selectedText by rememberSaveable { mutableStateOf(today.toString()) }
     val month = YearMonth.parse(monthText)
     val selected = date(selectedText)
-    LaunchedEffect(month) { ensureMonth(month) }
-    val monthly = remember(views, month) { Ledger.month(views, month) }
-    val grouped = remember(monthly) { monthly.groupBy { date(it.bill.due) } }
+    val grouped = remember(views, month) { ordersByDay(views, month) }
     val daily = grouped[selected].orEmpty()
 
     fun changeMonth(next: YearMonth) {
         monthText = next.toString()
         selectedText = next.atDay(1).toString()
+    }
+
+    // Months live in a pager, so a swipe inside the grid slides the next month in with the finger.
+    val months = rememberPagerState(initialPage = pageOf(month)) { monthCount }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(months) {
+        snapshotFlow { months.settledPage }.collect { page ->
+            val settled = monthOf(page)
+            if (settled != YearMonth.parse(monthText)) changeMonth(settled)
+        }
+    }
+    LaunchedEffect(month) {
+        val page = pageOf(month)
+        if (months.currentPage != page) months.animateScrollToPage(page)
+    }
+    fun step(delta: Int) {
+        val page = months.currentPage + delta
+        if (page in 0 until monthCount) scope.launch { months.animateScrollToPage(page) }
     }
 
     Scaffold(
@@ -85,7 +113,7 @@ fun CalendarScreen(
                     monthText = YearMonth.from(today).toString()
                     selectedText = today.toString()
                 }) { Text("回到今天") }
-                InfoAction("日历手势", "在月历网格内左右滑动切换月份。在网格外左右滑动切换底部栏目。")
+                InfoAction("日历手势", "在月历内左右滑动切换月份，下一个月会跟随手指滑入。在月历外左右滑动切换底部栏目。")
             })
         },
         floatingActionButton = {
@@ -101,24 +129,26 @@ fun CalendarScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Column(Modifier.horizontalPageSwipe { step ->
-                    val next = month.plusMonths(step.toLong())
-                    if (next in firstCalendarMonth..lastCalendarMonth) changeMonth(next)
-                }) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        IconButton(onClick = { changeMonth(month.minusMonths(1)) }, enabled = month > firstCalendarMonth) {
-                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "上个月")
+                HorizontalPager(months, Modifier.fillMaxWidth().testTag("monthPager"), key = { it }, verticalAlignment = Alignment.Top) { page ->
+                    val pageMonth = monthOf(page)
+                    LaunchedEffect(pageMonth) { ensureMonth(pageMonth) }
+                    val pageOrders = remember(views, pageMonth) { ordersByDay(views, pageMonth) }
+                    Column {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            IconButton(onClick = { step(-1) }, enabled = pageMonth > firstCalendarMonth) {
+                                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "上个月")
+                            }
+                            Text(pageMonth.format(MonthFormat), style = MaterialTheme.typography.titleLarge)
+                            IconButton(onClick = { step(1) }, enabled = pageMonth < lastCalendarMonth) {
+                                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "下个月")
+                            }
                         }
-                        Text(month.format(MonthFormat), style = MaterialTheme.typography.titleLarge)
-                        IconButton(onClick = { changeMonth(month.plusMonths(1)) }, enabled = month < lastCalendarMonth) {
-                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "下个月")
-                        }
+                        MonthGrid(pageMonth, today, selected, pageOrders) { selectedText = it.toString() }
                     }
-                    MonthGrid(month, today, selected, grouped) { selectedText = it.toString() }
                 }
             }
             item { Text(selected.format(DayFormat), style = MaterialTheme.typography.titleMedium) }

@@ -1,7 +1,11 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package cn.zhangyi.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.automirrored.outlined.List
@@ -12,7 +16,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
@@ -20,6 +23,7 @@ import cn.zhangyi.domain.*
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
@@ -42,18 +46,18 @@ fun ZhangYiApp(vm: LedgerViewModel) {
     LaunchedEffect(vm) { vm.events.collect { snackbar.showSnackbar(it) } }
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
-    val route = entry?.destination?.route ?: "dashboard"
-    val roots = listOf("dashboard", "calendar", "subscriptions", "settings")
-    val rootIndex = roots.indexOf(route)
+    val route = entry?.destination?.route ?: "home"
+    val onHome = route == "home"
+    // The four main pages sit in one pager, so swipes and tab changes slide with the finger.
+    val pages = rememberPagerState { 4 }
+    val scope = rememberCoroutineScope()
+    val rootIndex = pages.targetPage
+    val pagesDragged by pages.interactionSource.collectIsDraggedAsState()
     fun selectRoot(index: Int) {
-        val target = roots.getOrNull(index) ?: return
-        if (target == route) return
-        nav.navigate(target) {
-            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
+        if (index !in 0 until pages.pageCount || (index == pages.currentPage && !pages.isScrollInProgress)) return
+        scope.launch { pages.animateScrollToPage(index) }
     }
+    BackHandler(enabled = onHome && pages.currentPage != 0) { selectRoot(0) }
     val onBill: (BillView) -> Unit = { nav.navigate("bill/${it.bill.id}") }
     val onSubscription: (String) -> Unit = { nav.navigate("sub/$it") }
     val back: () -> Unit = { nav.popBackStack() }
@@ -61,20 +65,18 @@ fun ZhangYiApp(vm: LedgerViewModel) {
         // The dock refracts the pages recorded into this layer (AndroidLiquidGlass backdrop).
         val pageBackdrop = rememberLayerBackdrop()
         Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
-            if (rootIndex >= 0 && ready && fatal == null) LiquidTabBar(
+            if (onHome && ready && fatal == null) LiquidTabBar(
                 listOf("看板", "日历", "订阅", "设置"),
                 listOf(Icons.Outlined.Home, Icons.Outlined.DateRange, Icons.AutoMirrored.Outlined.List, Icons.Outlined.Settings),
                 rootIndex,
                 pageBackdrop,
+                position = { if (pagesDragged) pages.currentPage + pages.currentPageOffsetFraction else pages.targetPage.toFloat() },
                 onSelect = ::selectRoot,
             )
         }) { padding ->
-            val swipe = if (rootIndex >= 0 && ready && fatal == null) {
-                Modifier.horizontalPageSwipe { selectRoot(rootIndex + it) }
-            } else Modifier
             // Scroll ends and action buttons leave room for the dock that overlays the screen.
             val dockClearance = padding.calculateBottomPadding()
-            Box(Modifier.fillMaxSize().layerBackdrop(pageBackdrop).then(swipe)) {
+            Box(Modifier.fillMaxSize().layerBackdrop(pageBackdrop)) {
                 if (!ready || fatal != null) {
                     Scaffold(topBar = { PageBar("账易") }, contentWindowInsets = PageInsets) { inset ->
                         Column(Modifier.padding(inset)) {
@@ -82,22 +84,22 @@ fun ZhangYiApp(vm: LedgerViewModel) {
                             else EmptyState("账本暂时无法打开", fatal ?: "", "重试", vm::refresh)
                         }
                     }
-                } else NavHost(nav, startDestination = "dashboard") {
-                    composable("dashboard") {
-                        DashboardScreen(views, today, { nav.navigate("new") }, onBill, prefs, vm::rememberCurrency, dockClearance)
+                } else NavHost(nav, startDestination = "home") {
+                    composable("home") {
+                        HorizontalPager(pages, Modifier.fillMaxSize(), key = { it }) { page ->
+                            when (page) {
+                                0 -> DashboardScreen(views, today, { nav.navigate("new") }, onBill, prefs, vm::rememberCurrency, dockClearance)
+                                1 -> CalendarScreen(
+                                    views, today, vm::ensureMonth, onBill,
+                                    onAdd = { selected -> nav.navigate("new?date=$selected") },
+                                    groupByCategory = prefs.groupByCategory,
+                                    dockClearance = dockClearance,
+                                )
+                                2 -> SubscriptionsScreen(data, views, today, prefs, { nav.navigate("new?recurring=true") }, onSubscription, dockClearance)
+                                else -> SettingsScreen(vm, prefs, data, dockClearance)
+                            }
+                        }
                     }
-                    composable("calendar") {
-                        CalendarScreen(
-                            views, today, vm::ensureMonth, onBill,
-                            onAdd = { selected -> nav.navigate("new?date=$selected") },
-                            groupByCategory = prefs.groupByCategory,
-                            dockClearance = dockClearance,
-                        )
-                    }
-                    composable("subscriptions") {
-                        SubscriptionsScreen(data, views, today, prefs, { nav.navigate("new?recurring=true") }, onSubscription, dockClearance)
-                    }
-                    composable("settings") { SettingsScreen(vm, prefs, data, dockClearance) }
                     composable(
                         "new?recurring={recurring}&date={date}",
                         arguments = listOf(

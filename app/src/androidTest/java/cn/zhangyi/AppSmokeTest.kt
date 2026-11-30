@@ -15,6 +15,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.zhangyi.domain.BillView
@@ -45,8 +49,8 @@ class AppSmokeTest {
     }
 
     @Test fun floatingDockOverlaysDashboardAndLeavesAddButtonAboveIt() {
-        val dock = compose.onNodeWithText("看板").fetchSemanticsNode().boundsInRoot
-        val list = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        val dock = compose.onNode(tab("看板")).fetchSemanticsNode().boundsInRoot
+        val list = compose.onNode(hasVerticalScroll()).fetchSemanticsNode().boundsInRoot
         val add = compose.onNodeWithText("新增订单", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
         assertTrue(list.bottom > dock.bottom)
@@ -72,18 +76,18 @@ class AppSmokeTest {
         compose.onNodeWithContentDescription("返回").performClick()
 
         compose.waitUntil(15_000) { compose.onNodeWithText("账易").isDisplayed() }
-        compose.onNodeWithText("日历").performClick()
+        compose.onNode(tab("日历")).performClick()
         compose.onNodeWithText("回到今天").assertExists()
-        compose.onNodeWithText("订阅").performClick()
+        compose.onNode(tab("订阅")).performClick()
         compose.onNodeWithText("搜索名称或备注").assertExists()
-        compose.onNodeWithText("设置").performClick()
+        compose.onNode(tab("设置")).performClick()
         compose.onNodeWithText("导出 JSON 备份").performScrollTo().assertExists()
     }
 
     @Test fun calendarCreatesOrderForSelectedDate() {
         val selected = YearMonth.now().plusMonths(1).atDay(7)
         val name = "从日历添加的订单"
-        compose.onNodeWithText("日历").performClick()
+        compose.onNode(tab("日历")).performClick()
         compose.onNodeWithContentDescription("下个月").performClick()
         compose.onNodeWithContentDescription("$selected，0笔订单").performClick()
         compose.onNodeWithContentDescription("为所选日期新增订单").performClick()
@@ -105,7 +109,7 @@ class AppSmokeTest {
             orders.any { it.values.title == name && it.bill.due == selected.toString() && it.category == "日常" }
         }
         waitForText("订单日历")
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(name))
+        compose.onNode(hasVerticalScroll()).performScrollToNode(hasText(name))
         compose.onNodeWithText(name).assertIsDisplayed()
     }
 
@@ -113,19 +117,59 @@ class AppSmokeTest {
         val month = YearMonth.now()
         val current = month.format(MonthFormat)
         val next = month.plusMonths(1).format(MonthFormat)
-        compose.onNodeWithText("日历").performClick()
-        compose.onNodeWithText(current).performTouchInput { swipeLeft() }
-        compose.onNodeWithText(next).performTouchInput { swipeRight() }
-        compose.onNodeWithText(current).assertExists()
-        compose.onNodeWithText("订单日历").performTouchInput { swipeLeft() }
-        compose.onNodeWithText("搜索名称或备注").assertExists()
+        compose.onNode(tab("日历")).performClick()
+        waitForText("订单日历")
+        compose.onNodeWithTag("monthPager").performTouchInput { swipeLeft() }
+        waitForText(next)
+        compose.onNodeWithText(next).assertIsDisplayed()
+        compose.onNodeWithTag("monthPager").performTouchInput { swipeRight() }
+        waitForText(current)
+        compose.onNodeWithText(current).assertIsDisplayed()
+        // Outside the month grid, a swipe slides to the next main page.
+        val y = compose.onNodeWithText("订单日历").fetchSemanticsNode().boundsInRoot.center.y
+        compose.onRoot().performTouchInput {
+            swipe(Offset(width * 0.9f, y), Offset(width * 0.1f, y), durationMillis = 300)
+        }
+        waitForText("搜索名称或备注")
+        compose.onNode(tab("订阅")).assertIsSelected()
+    }
+
+    @Test fun dockTapsReachEveryPage() {
+        compose.onNode(tab("日历")).performClick()
+        waitForText("回到今天")
+        compose.onNode(tab("日历")).assertIsSelected()
+        compose.onNode(tab("看板")).performClick()
+        waitForText("本月支出")
+        compose.onNode(tab("看板")).assertIsSelected()
+        compose.onNode(tab("订阅")).performClick()
+        waitForText("搜索名称或备注")
+        compose.onNode(tab("看板")).performClick()
+        waitForText("本月支出")
+        compose.onNode(tab("设置")).performClick()
+        waitForText("导出 JSON 备份")
+        compose.onNode(tab("日历")).performClick()
+        waitForText("回到今天")
+        compose.onNode(tab("日历")).assertIsSelected()
+    }
+
+    @Test fun pressingDockAndDraggingSelectsTheTabUnderTheFinger() {
+        val dashboard = compose.onNode(tab("看板")).fetchSemanticsNode().boundsInRoot.center
+        val subscriptions = compose.onNode(tab("订阅")).fetchSemanticsNode().boundsInRoot.center
+        compose.onRoot().performTouchInput {
+            down(dashboard)
+            moveTo(Offset((dashboard.x + subscriptions.x) / 2f, dashboard.y))
+            moveTo(subscriptions)
+            up()
+        }
+        waitForText("搜索名称或备注")
+        compose.onNode(tab("订阅")).assertIsSelected()
     }
 
     @Test fun manuallyCalibratedRateIsSavedInSettings() {
         val previous = runBlocking { repository.settings.first() }
         try {
             runBlocking { repository.setPreferences(previous.copy(reportingCurrency = "CNY")) }
-            compose.onNodeWithText("设置").performClick()
+            compose.onNode(tab("设置")).performClick()
             compose.onNodeWithText("手动校准汇率").performScrollTo().performClick()
             compose.onNodeWithText("1 USD = 多少 CNY").performTextReplacement("7.23")
             compose.onNodeWithText("保存").performClick()
@@ -164,7 +208,7 @@ class AppSmokeTest {
     }
 
     private fun openBoardOrder(text: String) {
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+        compose.onNode(hasVerticalScroll()).performScrollToNode(hasText(text))
         compose.onNodeWithText(text).performClick()
         compose.onNodeWithText("订单详情").assertExists()
     }

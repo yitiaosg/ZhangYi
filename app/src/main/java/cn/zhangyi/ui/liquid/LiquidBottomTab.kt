@@ -3,11 +3,11 @@
  * file catalog/src/main/java/com/kyant/backdrop/catalog/components/LiquidBottomTab.kt at revision 896a94a.
  * Copyright 2025 Kyant. Licensed under the Apache License, Version 2.0:
  * http://www.apache.org/licenses/LICENSE-2.0
- * Modified for ZhangYi: package name changed; exposes the selected state to accessibility.
+ * Modified for ZhangYi: package name changed; the tab exposes its role, selected state and click
+ * action as semantics only, because LiquidBottomTabs handles every touch on the bar.
  */
 package cn.zhangyi.ui.liquid
 
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,6 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kyant.shapes.Capsule
 
@@ -34,16 +38,15 @@ fun RowScope.LiquidBottomTab(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scale = LocalLiquidBottomTabScale.current
+    val click = onClick
     Column(
         modifier
             .clip(Capsule())
-            .selectable(
-                selected = selected,
-                interactionSource = null,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick
-            )
+            .semantics(mergeDescendants = true) {
+                role = Role.Tab
+                this.selected = selected
+                this.onClick(label = null) { click(); true }
+            }
             .fillMaxHeight()
             .weight(1f)
             .graphicsLayer {

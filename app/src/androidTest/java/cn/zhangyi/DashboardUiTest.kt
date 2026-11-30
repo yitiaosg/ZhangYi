@@ -49,7 +49,7 @@ class DashboardUiTest {
         compose.setContent {
             ZhangYiTheme(prefs) { DashboardScreen(views, today, {}, { opened = it }, prefs, {}) }
         }
-        val list = compose.onNode(hasScrollAction())
+        val list = compose.onNode(hasVerticalScroll())
         fun indexOf(title: String): Int = list.fetchSemanticsNode().config[SemanticsProperties.IndexForKey](ids.getValue(title))
 
         assertTrue(indexOf("明天的订单") >= 0)

@@ -154,7 +154,7 @@ data class LedgerData(val subscriptions: List<Subscription> = emptyList(), val r
 @Serializable
 data class Backup(
     val formatVersion: Int = 3,
-    val appVersion: String = "1.2.2",
+    val appVersion: String = "1.2.3",
     val exportedAt: String,
     val data: LedgerData?,
     val settings: Preferences?,

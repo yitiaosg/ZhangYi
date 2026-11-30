@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
@@ -61,9 +63,11 @@ class LiquidControlsUiTest {
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(Color.Magenta))
                     Box(Modifier.align(Alignment.BottomCenter)) {
-                        LiquidTabBar(listOf("看板", "日历"), listOf(Icons.Outlined.Home, Icons.Outlined.DateRange), selected, backdrop) {
-                            selected = it
-                        }
+                        LiquidTabBar(
+                            listOf("看板", "日历", "订阅"),
+                            listOf(Icons.Outlined.Home, Icons.Outlined.DateRange, Icons.Outlined.Home),
+                            selected, backdrop,
+                        ) { selected = it }
                     }
                 }
             }
@@ -73,6 +77,21 @@ class LiquidControlsUiTest {
         compose.waitForIdle()
         assertEquals(1, selected)
         compose.onNodeWithText("日历").assertIsSelected()
+        compose.onNodeWithText("看板").performClick()
+        compose.waitForIdle()
+        assertEquals(0, selected)
+
+        // Pressing another tab and dragging across selects the tab where the finger lifts.
+        val first = compose.onNodeWithText("看板").fetchSemanticsNode().boundsInRoot.center
+        val last = compose.onNodeWithText("订阅").fetchSemanticsNode().boundsInRoot.center
+        compose.onRoot().performTouchInput {
+            down(first)
+            moveTo(Offset((first.x + last.x) / 2f, first.y))
+            moveTo(last)
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(2, selected)
     }
 
     @Test fun switchTogglesOnTapAndRowTogglesExactlyOnce() {
@@ -90,7 +109,9 @@ class LiquidControlsUiTest {
                         ),
                     ) {
                         Text("行开关")
-                        Box(Modifier.align(Alignment.CenterEnd)) { LiquidSwitch(row, null, interaction) }
+                        Box(Modifier.align(Alignment.CenterEnd).testTag("rowSwitch")) {
+                            LiquidSwitch(row, { row = it }, interaction)
+                        }
                     }
                 }
             }
@@ -101,7 +122,8 @@ class LiquidControlsUiTest {
         compose.onNodeWithTag("row").performClick()
         compose.waitForIdle()
         assertTrue(row)
-        compose.onNodeWithTag("row").performClick()
+        // Tapping the switch itself inside the row toggles once, not twice.
+        compose.onNodeWithTag("rowSwitch", useUnmergedTree = true).performClick()
         compose.waitForIdle()
         assertTrue(!row)
     }

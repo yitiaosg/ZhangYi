@@ -33,7 +33,7 @@ class CalendarUiTest {
         compose.onNodeWithText("+3").assertExists()
         compose.onNodeWithText("当月支出").assertDoesNotExist()
         compose.onNodeWithContentDescription("$today，今天，5笔订单").performClick()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("同日4"))
+        compose.onNode(hasVerticalScroll()).performScrollToNode(hasText("同日4"))
         compose.onNodeWithText("同日4").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("同日4", opened?.values?.title) }
     }

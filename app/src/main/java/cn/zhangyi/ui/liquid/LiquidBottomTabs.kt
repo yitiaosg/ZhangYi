@@ -3,13 +3,22 @@
  * file catalog/src/main/java/com/kyant/backdrop/catalog/components/LiquidBottomTabs.kt at revision 896a94a.
  * Copyright 2025 Kyant. Licensed under the Apache License, Version 2.0:
  * http://www.apache.org/licenses/LICENSE-2.0
- * Modified for ZhangYi: package name changed; light/dark follows the app theme.
+ *
+ * Modified for ZhangYi:
+ * - package name changed; colors come from the caller (the app's Material You scheme);
+ * - one gesture handler covers the whole bar: pressing any tab moves the glass indicator under
+ *   the finger at once, dragging follows the finger and lifting selects the nearest tab
+ *   (upstream only drags from the indicator itself and relies on overlapping tab clickables);
+ * - the indicator can follow a continuous [position], such as a pager's scroll offset.
+ * The backdrop, lens, highlight and shadow layers are unchanged.
  */
 package cn.zhangyi.ui.liquid
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -22,9 +31,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -34,6 +44,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,8 +58,6 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-
-
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
@@ -56,8 +66,6 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
@@ -68,18 +76,15 @@ fun LiquidBottomTabs(
     onTabSelected: (index: Int) -> Unit,
     backdrop: Backdrop,
     tabsCount: Int,
+    accentColor: Color,
+    containerColor: Color,
+    indicatorColor: Color,
     modifier: Modifier = Modifier,
+    position: (() -> Float)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
-    val isLightTheme = isLightLiquidTheme()
-    val accentColor =
-        if (isLightTheme) Color(0xFF0088FF)
-        else Color(0xFF0091FF)
-    val containerColor =
-        if (isLightTheme) Color(0xFFFAFAFA).copy(0.4f)
-        else Color(0xFF121212).copy(0.4f)
-
     val tabsBackdrop = rememberLayerBackdrop()
+    val select by rememberUpdatedState(onTabSelected)
 
     BoxWithConstraints(
         modifier,
@@ -102,52 +107,28 @@ fun LiquidBottomTabs(
 
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
-        var currentIndex by remember(selectedTabIndex) {
-            mutableIntStateOf(selectedTabIndex())
-        }
+        var touching by remember { mutableStateOf(false) }
+        val currentPosition by rememberUpdatedState(position)
+        val currentSelected by rememberUpdatedState(selectedTabIndex)
+        val restingValue = remember { { currentPosition?.invoke() ?: currentSelected().toFloat() } }
         val dampedDragAnimation = remember(animationScope) {
             DampedDragAnimation(
                 animationScope = animationScope,
-                initialValue = selectedTabIndex().toFloat(),
+                initialValue = restingValue(),
                 valueRange = 0f..(tabsCount - 1).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
                 pressedScale = 78f / 56f,
                 onDragStarted = {},
-                onDragStopped = {
-                    val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
-                    currentIndex = targetIndex
-                    animateToValue(targetIndex.toFloat())
-                    animationScope.launch {
-                        offsetAnimation.animateTo(
-                            0f,
-                            spring(1f, 300f, 0.5f)
-                        )
-                    }
-                },
-                onDrag = { _, dragAmount ->
-                    updateValue(
-                        (targetValue + dragAmount.x / tabWidth * if (isLtr) 1f else -1f)
-                            .fastCoerceIn(0f, (tabsCount - 1).toFloat())
-                    )
-                    animationScope.launch {
-                        offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
-                    }
-                }
+                onDragStopped = {},
+                onDrag = { _, _ -> }
             )
         }
-        LaunchedEffect(selectedTabIndex) {
-            snapshotFlow { selectedTabIndex() }
-                .collectLatest { index ->
-                    currentIndex = index
-                }
-        }
+        // Follows the selection (or the pager position) whenever no finger holds the bar.
         LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { currentIndex }
-                .drop(1)
-                .collectLatest { index ->
-                    dampedDragAnimation.animateToValue(index.toFloat())
-                    onTabSelected(index)
+            snapshotFlow { restingValue() to touching }
+                .collect { (value, held) ->
+                    if (!held) dampedDragAnimation.updateValue(value)
                 }
         }
 
@@ -162,6 +143,48 @@ fun LiquidBottomTabs(
                     )
                 }
             )
+        }
+
+        val gestures = Modifier.pointerInput(tabsCount, isLtr, tabWidth) {
+            val inset = 4f.dp.toPx()
+            val last = (tabsCount - 1).toFloat()
+            fun valueAt(x: Float): Float {
+                val local = if (isLtr) x else size.width - x
+                return ((local - inset) / tabWidth - 0.5f).fastCoerceIn(0f, last)
+            }
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                touching = true
+                dampedDragAnimation.press()
+                dampedDragAnimation.updateValue(valueAt(down.position.x))
+                var dragging = false
+                var lifted = false
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) {
+                        lifted = true
+                        break
+                    }
+                    val dx = change.positionChange().x
+                    if (!dragging && abs(change.position.x - down.position.x) > viewConfiguration.touchSlop) {
+                        dragging = true
+                    }
+                    if (dragging && dx != 0f) {
+                        change.consume()
+                        dampedDragAnimation.updateValue(valueAt(change.position.x))
+                        animationScope.launch { offsetAnimation.snapTo(offsetAnimation.value + dx) }
+                    }
+                }
+                animationScope.launch { offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f)) }
+                if (lifted) {
+                    val target = dampedDragAnimation.targetValue.fastRoundToInt().coerceIn(0, tabsCount - 1)
+                    dampedDragAnimation.updateValue(target.toFloat())
+                    select(target)
+                }
+                touching = false
+                dampedDragAnimation.release()
+            }
         }
 
         Row(
@@ -242,8 +265,6 @@ fun LiquidBottomTabs(
                         if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                         else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                 }
-                .then(interactiveHighlight.gestureModifier)
-                .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
                     backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                     shape = { Capsule() },
@@ -279,16 +300,15 @@ fun LiquidBottomTabs(
                     },
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
-                        drawRect(
-                            if (isLightTheme) Color.Black.copy(0.1f)
-                            else Color.White.copy(0.1f),
-                            alpha = 1f - progress
-                        )
+                        drawRect(indicatorColor, alpha = 1f - progress)
                         drawRect(Color.Black.copy(alpha = 0.03f * progress))
                     }
                 )
                 .height(56f.dp)
                 .fillMaxWidth(1f / tabsCount)
         )
+
+        // Topmost, so every touch on the bar reaches the gesture handler; tabs keep their semantics.
+        Box(Modifier.matchParentSize().then(gestures).then(interactiveHighlight.gestureModifier))
     }
 }
