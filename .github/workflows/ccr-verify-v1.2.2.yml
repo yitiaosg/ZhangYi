@@ -40,6 +40,7 @@ jobs:
           mkdir -p /tmp/out && cd /tmp/out
           cp "$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release-unsigned.apk" .
           sha256sum app-release-unsigned.apk | tee SHA256SUMS.txt
+          (cd "$GITHUB_WORKSPACE" && ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath) > release-runtime-dependencies.txt
           git init -q && git checkout -q -b unsigned
           git -c user.name=ci -c user.email=ci@users.noreply.github.com add .
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Unsigned release for $GITHUB_SHA"
