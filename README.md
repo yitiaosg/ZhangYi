@@ -7,7 +7,7 @@
 ## 主要功能
 
 - **看板**：汇总本月支出，显示本月和历史订单，可搜索、筛选和排序。日期已到的订单默认以浅色置底，仍可打开编辑。
-- **日历**：在月历网格内左右滑动切换月份，在网格外左右滑动切换主栏目。选定日期后可通过右下角 `+` 添加订单或订阅。
+- **日历**：在月历网格内左右滑动切换月份，在网格外左右滑动切换主栏目，页面跟随手指过渡。选定日期后可通过右下角 `+` 添加订单或订阅。
 - **订阅**：支持周、月、季度、半年、年和自定义周期。列表可搜索、筛选金额和排序，已结束的订阅置底显示。
 - **订单**：支持单次订单和无金额记录，标签可自定义颜色。日期、金额、备注和删除操作可应用于本期、从本期开始的后续订单、整个订阅或手动勾选的订单。
 - **分类**：新增或编辑订单、订阅时可绑定分类。开启分类分组后，看板、当日订单列表和订阅按分类重排，原标签颜色照常保存。
@@ -18,7 +18,8 @@
 
 支持 **Android 8.0 及以上**（minSdk 26）。
 
-- **最新版 v1.2.2**（versionCode 6）沿用 v1.1.x 的发布签名，可从 v1.1.0 及之后的版本直接覆盖安装。 [下载 APK](https://github.com/yitiaosg/ZhangYi/releases/download/v1.2.2/zhangyi-v1.2.2.apk) · [发布说明与校验文件](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.2)
+- **最新版 v1.2.3**（versionCode 7）沿用 v1.1.x 的发布签名，可从 v1.1.0 及之后的版本直接覆盖安装。 [下载 APK](https://github.com/yitiaosg/ZhangYi/releases/download/v1.2.3/zhangyi-v1.2.3.apk) · [发布说明与校验文件](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.3)
+- **v1.2.2** 首次使用 AndroidLiquidGlass 与 prism_ui 的组件。 [v1.2.2 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.2)
 - **v1.2.1** 是上一版的签名 APK。 [v1.2.1 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.1)
 - **v1.2.0** 提供初版玻璃组件与汇率校准。 [v1.2.0 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.2.0)
 - **v1.1.1** 提供上一版的签名 APK。 [v1.1.1 发布页](https://github.com/yitiaosg/ZhangYi/releases/tag/v1.1.1)
@@ -27,7 +28,7 @@
 
 ### 从 v1.0.0 迁移
 
-原发布密钥已丢失，v1.1.0 起使用新签名。Android 覆盖安装要求签名一致，已有 v1.0.0 的用户请在旧版设置导出完整 JSON 备份，保存到应用外并确认可访问后再卸载旧版。安装 v1.2.2 后，在设置中导入备份并恢复所选内容。旧付款的实际金额会迁移为订单金额，沿用原订单日期。首次安装可直接使用 v1.2.2 APK。
+原发布密钥已丢失，v1.1.0 起使用新签名。Android 覆盖安装要求签名一致，已有 v1.0.0 的用户请在旧版设置导出完整 JSON 备份，保存到应用外并确认可访问后再卸载旧版。安装 v1.2.3 后，在设置中导入备份并恢复所选内容。旧付款的实际金额会迁移为订单金额，沿用原订单日期。首次安装可直接使用 v1.2.3 APK。
 
 ### 体验开发版本
 
@@ -85,7 +86,7 @@ v1.2.2 通过了 38 项单元测试、19 项 Android 15 模拟器测试和 Relea
 
 | 项目 | 许可 | 在账易中的用途 |
 |---|---|---|
-| [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) | Apache-2.0 | 以 Maven 依赖 `io.github.kyant0:backdrop:1.0.6` 引入其 backdrop 库（含依赖 `io.github.kyant0:shapes`），负责折射、模糊、色彩增强与高光渲染。悬浮底栏、开关和汇率校准滑块直接使用其示例应用中的 `LiquidBottomTabs`、`LiquidToggle`、`LiquidSlider` 与 `DampedDragAnimation`、`InteractiveHighlight`、`DragGestureInspector` 源码，固定在 [`896a94a`](https://github.com/Kyant0/AndroidLiquidGlass/tree/896a94a3ade1cc1a940b92365f942a34971fecda/catalog/src/main/java/com/kyant/backdrop/catalog)，见 `app/src/main/java/cn/zhangyi/ui/liquid/`。改动仅限包名、跟随应用深浅色、开关在整行点击时只显示动效，以及为栏目补充选中状态。 |
+| [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) | Apache-2.0 | 以 Maven 依赖 `io.github.kyant0:backdrop:1.0.6` 引入其 backdrop 库（含依赖 `io.github.kyant0:shapes`），负责折射、模糊、色彩增强与高光渲染。悬浮底栏、开关和汇率校准滑块直接使用其示例应用中的 `LiquidBottomTabs`、`LiquidToggle`、`LiquidSlider` 与 `DampedDragAnimation`、`InteractiveHighlight`、`DragGestureInspector` 源码，固定在 [`896a94a`](https://github.com/Kyant0/AndroidLiquidGlass/tree/896a94a3ade1cc1a940b92365f942a34971fecda/catalog/src/main/java/com/kyant/backdrop/catalog)，见 `app/src/main/java/cn/zhangyi/ui/liquid/`。渲染层保持原样；改动包括包名、颜色改由系统主题传入、底栏整条接收触摸（按下即移动滑块、可拖动、可跟随分页位置）、开关整体接收并消费触摸以便在列表行中使用。每个文件头列出了具体改动。 |
 | [chen08209/prism_ui](https://github.com/chen08209/prism_ui) | GPL-3.0 | 这是 Flutter 库，不能直接在 Compose 中调用。`app/src/main/java/cn/zhangyi/ui/prism/PrismPopupMenu.kt` 将其 `popup.dart` 等文件的锚定弹出菜单移植到 Compose，固定在 [`ace24ee`](https://github.com/chen08209/prism_ui/tree/ace24eedff50bcf66c0d052076e6f490629f80a5)。尺寸、分组、勾选图形、按压底色、阴影和弹簧参数沿用原项目，用于币种、分类和下拉选项菜单。 |
 
 **许可说明**：`ui/prism` 中的移植代码是 prism_ui 的衍生作品，按 [GPL-3.0](LICENSES/GPL-3.0.txt) 授权。因此自 v1.2.2 起，**包含该代码的 APK 整体按 GPL-3.0 分发**，完整对应源码即本仓库。其余原创文件仍可按 MIT 单独使用，MIT 与 GPL-3.0 兼容。
