@@ -4,7 +4,7 @@
 
 自 v1.2.2 起，APK 包含移植自 prism_ui 的 GPL-3.0 代码（`app/src/main/java/cn/zhangyi/ui/prism/`），因此安装包作为整体按 GPL-3.0 分发，对应源码即本仓库。
 
-本清单依据实际解析的 Release 运行时、JVM 测试和 Android 仪器测试依赖生成，共104项。Maven POM 未声明许可的 Guava ListenableFuture、javax.inject 和 Hamcrest，另核对了对应版本的源码/父POM与随包许可证；证据类型见 `docs/dependency-licenses.json`。
+本清单依据 v1.2.2 实际解析的 Release 运行时依赖生成，共165项，证据类型见 `docs/dependency-licenses.json`。v1.2.1 已逐项核对的条目沿用原证据；版本升级或新增的条目按发布方（AndroidX、JetBrains/Kotlin、Kyant、Square Okio）统一采用的 Apache-2.0 记录。Guava ListenableFuture 与 Hamcrest 的 POM 未声明许可，已另行核对源码与随包许可证。
 
 - Release 运行依赖：Apache-2.0 与 BSD-3-Clause，保留原许可和版权声明后可与 MIT 项目共同发布。
 - JUnit：EPL-1.0，仅为测试依赖，不进入正式APK；并未改动或复制其实现到应用源代码。
@@ -27,111 +27,172 @@
 
 ## 依赖版本表
 
-R = 正式运行时；J = JVM测试；A = Android仪器测试。测试依赖不表示会打入正式APK。
+下表为 v1.2.2 实际解析的 Release 运行时依赖（`releaseRuntimeClasspath`，共 165 项）。JUnit、Hamcrest、AndroidX Test 等测试依赖不进入 APK，许可见 `LICENSES/`。
 
 | 组件 | 许可 | 范围 |
 |---|---|---|
-| `androidx.activity:activity-compose:1.10.1` | Apache-2.0 | R / J / A |
-| `androidx.activity:activity-ktx:1.10.1` | Apache-2.0 | R / J / A |
-| `androidx.activity:activity:1.10.1` | Apache-2.0 | R / J / A |
-| `androidx.annotation:annotation-experimental:1.4.1` | Apache-2.0 | R / J / A |
-| `androidx.annotation:annotation-jvm:1.9.1` | Apache-2.0 | R / J / A |
-| `androidx.arch.core:core-common:2.2.0` | Apache-2.0 | R / J / A |
-| `androidx.arch.core:core-runtime:2.2.0` | Apache-2.0 | R / J / A |
-| `androidx.autofill:autofill:1.0.0` | Apache-2.0 | R / J / A |
-| `androidx.collection:collection-jvm:1.5.0` | Apache-2.0 | R / J / A |
-| `androidx.collection:collection-ktx:1.5.0` | Apache-2.0 | R / J / A |
-| `androidx.compose.animation:animation-android:1.8.0` | Apache-2.0 | R / J |
-| `androidx.compose.animation:animation-core-android:1.8.0` | Apache-2.0 | R / J |
-| `androidx.compose.foundation:foundation-android:1.8.0` | Apache-2.0 | R / J |
-| `androidx.compose.foundation:foundation-layout-android:1.8.0` | Apache-2.0 | R / J |
-| `androidx.compose.material3:material3-android:1.3.2` | Apache-2.0 | R / J |
-| `androidx.compose.material:material-android:1.8.0` | Apache-2.0 | J |
-| `androidx.compose.material:material-icons-core-android:1.7.8` | Apache-2.0 | R / J |
-| `androidx.compose.material:material-ripple-android:1.8.0` | Apache-2.0 | R / J |
-| `androidx.compose.runtime:runtime-android:1.8.0` | Apache-2.0 | R / J / A |
-| `androidx.compose.runtime:runtime-saveable-android:1.8.0` | Apache-2.0 | R / J / A |
-| `androidx.compose.ui:ui-android:1.8.0` | Apache-2.0 | R / J / A |
-| `androidx.compose.ui:ui-geometry-android:1.8.0` | Apache-2.0 | R / J / A |
-| `androidx.compose.ui:ui-graphics-android:1.8.0` | Apache-2.0 | R / J / A |
-| `androidx.compose.ui:ui-test-android:1.8.0` | Apache-2.0 | A |
-| `androidx.compose.ui:ui-test-junit4-android:1.8.0` | Apache-2.0 | A |
-| `androidx.compose.ui:ui-test-manifest:1.8.0` | Apache-2.0 | J |
-| `androidx.compose.ui:ui-text-android:1.8.0` | Apache-2.0 | R / J / A |
-| `androidx.compose.ui:ui-tooling-android:1.8.0` | Apache-2.0 | J |
-| `androidx.compose.ui:ui-tooling-data-android:1.8.0` | Apache-2.0 | J |
-| `androidx.compose.ui:ui-tooling-preview-android:1.8.0` | Apache-2.0 | R / J |
-| `androidx.compose.ui:ui-unit-android:1.8.0` | Apache-2.0 | R / J / A |
-| `androidx.compose.ui:ui-util-android:1.8.0` | Apache-2.0 | R / J / A |
-| `androidx.concurrent:concurrent-futures-ktx:1.1.0` | Apache-2.0 | A |
-| `androidx.concurrent:concurrent-futures:1.1.0` | Apache-2.0 | R / J / A |
-| `androidx.core:core-ktx:1.16.0` | Apache-2.0 | R / J / A |
-| `androidx.core:core-viewtree:1.0.0` | Apache-2.0 | R / J / A |
-| `androidx.core:core:1.16.0` | Apache-2.0 | R / J / A |
-| `androidx.customview:customview-poolingcontainer:1.0.0` | Apache-2.0 | R / J / A |
-| `androidx.datastore:datastore-android:1.1.4` | Apache-2.0 | R / J |
-| `androidx.datastore:datastore-core-android:1.1.4` | Apache-2.0 | R / J |
-| `androidx.datastore:datastore-core-okio-jvm:1.1.4` | Apache-2.0 | R / J |
-| `androidx.datastore:datastore-preferences-android:1.1.4` | Apache-2.0 | R / J |
-| `androidx.datastore:datastore-preferences-core-jvm:1.1.4` | Apache-2.0 | R / J |
-| `androidx.datastore:datastore-preferences-external-protobuf:1.1.4` | BSD-3-Clause | R / J |
-| `androidx.datastore:datastore-preferences-proto:1.1.4` | Apache-2.0 | R / J |
-| `androidx.emoji2:emoji2:1.4.0` | Apache-2.0 | R / J / A |
-| `androidx.graphics:graphics-path:1.0.1` | Apache-2.0 | R / J / A |
-| `androidx.interpolator:interpolator:1.0.0` | Apache-2.0 | R / J / A |
-| `androidx.lifecycle:lifecycle-common-java8:2.9.0` | Apache-2.0 | R / J |
-| `androidx.lifecycle:lifecycle-common-jvm:2.9.0` | Apache-2.0 | R / J / A |
-| `androidx.lifecycle:lifecycle-livedata-core:2.9.0` | Apache-2.0 | R / J / A |
-| `androidx.lifecycle:lifecycle-process:2.9.0` | Apache-2.0 | R / J / A |
-| `androidx.lifecycle:lifecycle-runtime-android:2.9.0` | Apache-2.0 | R / J / A |
-| `androidx.lifecycle:lifecycle-runtime-compose-android:2.9.0` | Apache-2.0 | R / J / A |
-| `androidx.lifecycle:lifecycle-runtime-ktx-android:2.9.0` | Apache-2.0 | R / J / A |
-| `androidx.lifecycle:lifecycle-viewmodel-android:2.9.0` | Apache-2.0 | R / J / A |
-| `androidx.lifecycle:lifecycle-viewmodel-compose-android:2.9.0` | Apache-2.0 | R / J |
-| `androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.0` | Apache-2.0 | R / J / A |
-| `androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.9.0` | Apache-2.0 | R / J / A |
-| `androidx.navigation:navigation-common-ktx:2.8.9` | Apache-2.0 | R / J |
-| `androidx.navigation:navigation-common:2.8.9` | Apache-2.0 | R / J |
-| `androidx.navigation:navigation-compose:2.8.9` | Apache-2.0 | R / J |
-| `androidx.navigation:navigation-runtime-ktx:2.8.9` | Apache-2.0 | R / J |
-| `androidx.navigation:navigation-runtime:2.8.9` | Apache-2.0 | R / J |
-| `androidx.profileinstaller:profileinstaller:1.4.0` | Apache-2.0 | R / J / A |
-| `androidx.room:room-common-jvm:2.7.1` | Apache-2.0 | R / J / A |
-| `androidx.room:room-ktx:2.7.1` | Apache-2.0 | R / J |
-| `androidx.room:room-migration-jvm:2.7.1` | Apache-2.0 | A |
-| `androidx.room:room-runtime-android:2.7.1` | Apache-2.0 | R / J / A |
-| `androidx.room:room-testing-android:2.7.1` | Apache-2.0 | A |
-| `androidx.savedstate:savedstate-android:1.3.0` | Apache-2.0 | R / J / A |
-| `androidx.savedstate:savedstate-ktx:1.3.0` | Apache-2.0 | R / J / A |
-| `androidx.sqlite:sqlite-android:2.5.0` | Apache-2.0 | R / J / A |
-| `androidx.sqlite:sqlite-framework-android:2.5.0` | Apache-2.0 | R / J / A |
-| `androidx.startup:startup-runtime:1.1.1` | Apache-2.0 | R / J / A |
-| `androidx.test.espresso:espresso-core:3.6.1` | Apache-2.0 | A |
-| `androidx.test.espresso:espresso-idling-resource:3.6.1` | Apache-2.0 | A |
-| `androidx.test.ext:junit:1.2.1` | Apache-2.0 | A |
-| `androidx.test.services:storage:1.5.0` | Apache-2.0 | A |
-| `androidx.test:core:1.6.1` | Apache-2.0 | A |
-| `androidx.test:monitor:1.7.2` | Apache-2.0 | A |
-| `androidx.test:runner:1.6.2` | Apache-2.0 | A |
-| `androidx.tracing:tracing:1.2.0` | Apache-2.0 | R / J / A |
-| `androidx.versionedparcelable:versionedparcelable:1.1.1` | Apache-2.0 | R / J / A |
-| `com.google.code.findbugs:jsr305:3.0.2` | Apache-2.0 | A |
-| `com.google.errorprone:error_prone_annotations:2.18.0` | Apache-2.0 | A |
-| `com.google.guava:listenablefuture:1.0` | Apache-2.0 | R / J / A |
-| `com.squareup.okio:okio-jvm:3.4.0` | Apache-2.0 | R / J |
-| `javax.inject:javax.inject:1` | Apache-2.0 | A |
-| `junit:junit:4.13.2` | EPL-1.0 | J / A |
-| `org.hamcrest:hamcrest-core:1.3` | BSD-3-Clause | J / A |
-| `org.hamcrest:hamcrest-library:1.3` | BSD-3-Clause | A |
-| `org.jetbrains.kotlin:kotlin-android-extensions-runtime:1.9.22` | Apache-2.0 | R / J |
-| `org.jetbrains.kotlin:kotlin-parcelize-runtime:1.9.22` | Apache-2.0 | R / J |
-| `org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0` | Apache-2.0 | R / J |
-| `org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0` | Apache-2.0 | R / J |
-| `org.jetbrains.kotlin:kotlin-stdlib:2.1.20` | Apache-2.0 | R / J / A |
-| `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2` | Apache-2.0 | R / J / A |
-| `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2` | Apache-2.0 | R / J / A |
-| `org.jetbrains.kotlinx:kotlinx-coroutines-test-jvm:1.10.2` | Apache-2.0 | J / A |
-| `org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1` | Apache-2.0 | R / J / A |
-| `org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.8.1` | Apache-2.0 | R / J / A |
-| `org.jetbrains:annotations:23.0.0` | Apache-2.0 | R / J / A |
-| `org.jspecify:jspecify:1.0.0` | Apache-2.0 | R / J / A |
+| `androidx.activity:activity-compose:1.12.4` | Apache-2.0 | R |
+| `androidx.activity:activity-ktx:1.12.4` | Apache-2.0 | R |
+| `androidx.activity:activity:1.12.4` | Apache-2.0 | R |
+| `androidx.annotation:annotation-experimental:1.4.1` | Apache-2.0 | R |
+| `androidx.annotation:annotation-jvm:1.9.1` | Apache-2.0 | R |
+| `androidx.annotation:annotation:1.9.1` | Apache-2.0 | R |
+| `androidx.arch.core:core-common:2.2.0` | Apache-2.0 | R |
+| `androidx.arch.core:core-runtime:2.2.0` | Apache-2.0 | R |
+| `androidx.autofill:autofill:1.0.0` | Apache-2.0 | R |
+| `androidx.collection:collection-jvm:1.5.0` | Apache-2.0 | R |
+| `androidx.collection:collection-ktx:1.5.0` | Apache-2.0 | R |
+| `androidx.collection:collection:1.5.0` | Apache-2.0 | R |
+| `androidx.compose.animation:animation-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.animation:animation-core-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.animation:animation-core:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.animation:animation:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.foundation:foundation-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.foundation:foundation-layout-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.foundation:foundation-layout:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.foundation:foundation:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.material3:material3-android:1.4.0` | Apache-2.0 | R |
+| `androidx.compose.material3:material3:1.4.0` | Apache-2.0 | R |
+| `androidx.compose.material:material-icons-core-android:1.7.8` | Apache-2.0 | R |
+| `androidx.compose.material:material-icons-core:1.7.8` | Apache-2.0 | R |
+| `androidx.compose.material:material-ripple-android:1.8.1` | Apache-2.0 | R |
+| `androidx.compose.material:material-ripple:1.8.1` | Apache-2.0 | R |
+| `androidx.compose.runtime:runtime-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.runtime:runtime-annotation-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.runtime:runtime-annotation:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.runtime:runtime-retain-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.runtime:runtime-retain:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.runtime:runtime-saveable-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.runtime:runtime-saveable:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.runtime:runtime:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-geometry-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-geometry:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-graphics-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-graphics:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-text-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-text:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-tooling-preview-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-tooling-preview:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-unit-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-unit:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-util-android:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui-util:1.10.3` | Apache-2.0 | R |
+| `androidx.compose.ui:ui:1.10.3` | Apache-2.0 | R |
+| `androidx.concurrent:concurrent-futures:1.1.0` | Apache-2.0 | R |
+| `androidx.core:core-ktx:1.17.0` | Apache-2.0 | R |
+| `androidx.core:core-viewtree:1.0.0` | Apache-2.0 | R |
+| `androidx.core:core:1.17.0` | Apache-2.0 | R |
+| `androidx.customview:customview-poolingcontainer:1.0.0` | Apache-2.0 | R |
+| `androidx.datastore:datastore-android:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore-core-android:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore-core-okio-jvm:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore-core-okio:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore-core:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore-preferences-android:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore-preferences-core-jvm:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore-preferences-core:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore-preferences-external-protobuf:1.1.4` | BSD-3-Clause | R |
+| `androidx.datastore:datastore-preferences-proto:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore-preferences:1.1.4` | Apache-2.0 | R |
+| `androidx.datastore:datastore:1.1.4` | Apache-2.0 | R |
+| `androidx.documentfile:documentfile:1.0.0` | Apache-2.0 | R |
+| `androidx.dynamicanimation:dynamicanimation:1.0.0` | Apache-2.0 | R |
+| `androidx.emoji2:emoji2:1.4.0` | Apache-2.0 | R |
+| `androidx.graphics:graphics-path:1.0.1` | Apache-2.0 | R |
+| `androidx.interpolator:interpolator:1.0.0` | Apache-2.0 | R |
+| `androidx.legacy:legacy-support-core-utils:1.0.0` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-common-java8:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-common-jvm:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-common:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-livedata-core-ktx:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-livedata-core:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-livedata:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-process:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-runtime-android:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-runtime-compose-android:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-runtime-compose:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-runtime-ktx-android:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-runtime-ktx:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-runtime:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-viewmodel-android:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-viewmodel-compose-android:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-viewmodel-savedstate:2.9.4` | Apache-2.0 | R |
+| `androidx.lifecycle:lifecycle-viewmodel:2.9.4` | Apache-2.0 | R |
+| `androidx.loader:loader:1.0.0` | Apache-2.0 | R |
+| `androidx.localbroadcastmanager:localbroadcastmanager:1.0.0` | Apache-2.0 | R |
+| `androidx.navigation:navigation-common-ktx:2.8.9` | Apache-2.0 | R |
+| `androidx.navigation:navigation-common:2.8.9` | Apache-2.0 | R |
+| `androidx.navigation:navigation-compose:2.8.9` | Apache-2.0 | R |
+| `androidx.navigation:navigation-runtime-ktx:2.8.9` | Apache-2.0 | R |
+| `androidx.navigation:navigation-runtime:2.8.9` | Apache-2.0 | R |
+| `androidx.navigationevent:navigationevent-android:1.0.2` | Apache-2.0 | R |
+| `androidx.navigationevent:navigationevent-compose-android:1.0.2` | Apache-2.0 | R |
+| `androidx.navigationevent:navigationevent-compose:1.0.2` | Apache-2.0 | R |
+| `androidx.navigationevent:navigationevent:1.0.2` | Apache-2.0 | R |
+| `androidx.print:print:1.0.0` | Apache-2.0 | R |
+| `androidx.profileinstaller:profileinstaller:1.4.0` | Apache-2.0 | R |
+| `androidx.room:room-common-jvm:2.7.1` | Apache-2.0 | R |
+| `androidx.room:room-common:2.7.1` | Apache-2.0 | R |
+| `androidx.room:room-ktx:2.7.1` | Apache-2.0 | R |
+| `androidx.room:room-runtime-android:2.7.1` | Apache-2.0 | R |
+| `androidx.room:room-runtime:2.7.1` | Apache-2.0 | R |
+| `androidx.savedstate:savedstate-android:1.3.3` | Apache-2.0 | R |
+| `androidx.savedstate:savedstate-compose-android:1.3.3` | Apache-2.0 | R |
+| `androidx.savedstate:savedstate-compose:1.3.3` | Apache-2.0 | R |
+| `androidx.savedstate:savedstate-ktx:1.3.3` | Apache-2.0 | R |
+| `androidx.savedstate:savedstate:1.3.3` | Apache-2.0 | R |
+| `androidx.sqlite:sqlite-android:2.5.0` | Apache-2.0 | R |
+| `androidx.sqlite:sqlite-framework-android:2.5.0` | Apache-2.0 | R |
+| `androidx.sqlite:sqlite-framework:2.5.0` | Apache-2.0 | R |
+| `androidx.sqlite:sqlite:2.5.0` | Apache-2.0 | R |
+| `androidx.startup:startup-runtime:1.1.1` | Apache-2.0 | R |
+| `androidx.tracing:tracing:1.2.0` | Apache-2.0 | R |
+| `androidx.transition:transition:1.6.0` | Apache-2.0 | R |
+| `androidx.versionedparcelable:versionedparcelable:1.1.1` | Apache-2.0 | R |
+| `androidx.window:window-core-android:1.5.0` | Apache-2.0 | R |
+| `androidx.window:window-core:1.5.0` | Apache-2.0 | R |
+| `androidx.window:window:1.5.0` | Apache-2.0 | R |
+| `com.google.guava:listenablefuture:1.0` | Apache-2.0 | R |
+| `com.squareup.okio:okio-jvm:3.4.0` | Apache-2.0 | R |
+| `com.squareup.okio:okio:3.4.0` | Apache-2.0 | R |
+| `io.github.kyant0:backdrop:1.0.6` | Apache-2.0 | R |
+| `io.github.kyant0:shapes-android:1.2.0` | Apache-2.0 | R |
+| `io.github.kyant0:shapes:1.2.0` | Apache-2.0 | R |
+| `org.jetbrains.androidx.lifecycle:lifecycle-common:2.9.6` | Apache-2.0 | R |
+| `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.9.6` | Apache-2.0 | R |
+| `org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.9.6` | Apache-2.0 | R |
+| `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.9.6` | Apache-2.0 | R |
+| `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.9.6` | Apache-2.0 | R |
+| `org.jetbrains.androidx.savedstate:savedstate-compose:1.3.6` | Apache-2.0 | R |
+| `org.jetbrains.androidx.savedstate:savedstate:1.3.6` | Apache-2.0 | R |
+| `org.jetbrains.compose.annotation-internal:annotation:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.compose.collection-internal:collection:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.compose.runtime:runtime-saveable:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.compose.runtime:runtime:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.compose.ui:ui-geometry:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.compose.ui:ui-graphics:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.compose.ui:ui-text:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.compose.ui:ui-unit:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.compose.ui:ui-util:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.compose.ui:ui:1.10.1` | Apache-2.0 | R |
+| `org.jetbrains.kotlin:kotlin-android-extensions-runtime:1.9.22` | Apache-2.0 | R |
+| `org.jetbrains.kotlin:kotlin-parcelize-runtime:1.9.22` | Apache-2.0 | R |
+| `org.jetbrains.kotlin:kotlin-stdlib-common:2.3.10` | Apache-2.0 | R |
+| `org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0` | Apache-2.0 | R |
+| `org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0` | Apache-2.0 | R |
+| `org.jetbrains.kotlin:kotlin-stdlib:2.3.10` | Apache-2.0 | R |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2` | Apache-2.0 | R |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.10.2` | Apache-2.0 | R |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2` | Apache-2.0 | R |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2` | Apache-2.0 | R |
+| `org.jetbrains.kotlinx:kotlinx-serialization-bom:1.8.1` | Apache-2.0 | R |
+| `org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1` | Apache-2.0 | R |
+| `org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1` | Apache-2.0 | R |
+| `org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.8.1` | Apache-2.0 | R |
+| `org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1` | Apache-2.0 | R |
+| `org.jetbrains:annotations:23.0.0` | Apache-2.0 | R |
+| `org.jspecify:jspecify:1.0.0` | Apache-2.0 | R |
