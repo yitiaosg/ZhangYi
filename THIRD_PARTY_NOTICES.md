@@ -15,7 +15,7 @@
 
 ## 明确版权声明
 
-- AndroidLiquidGlass：Copyright 2025 Kyant，Apache-2.0。运行时依赖 `io.github.kyant0:backdrop:1.0.6` 与 `io.github.kyant0:shapes:1.2.0`。`app/src/main/java/cn/zhangyi/ui/liquid/` 中的 `LiquidBottomTabs`、`LiquidBottomTab`、`LiquidToggle`、`LiquidSlider`、`DampedDragAnimation`、`InteractiveHighlight`、`DragGestureInspector` 复制自其示例应用，每个文件头注明来源与改动。许可证见 `LICENSES/Apache-2.0.txt`。 [上游固定修订](https://github.com/Kyant0/AndroidLiquidGlass/tree/896a94a3ade1cc1a940b92365f942a34971fecda/catalog/src/main/java/com/kyant/backdrop/catalog)
+- AndroidLiquidGlass：Copyright 2025 Kyant，Apache-2.0。运行时依赖 `io.github.kyant0:backdrop:1.0.6` 与 `io.github.kyant0:shapes:1.2.0`。`app/src/main/java/cn/zhangyi/ui/liquid/` 中的 `LiquidBottomTabs`、`LiquidBottomTab`、`LiquidToggle`、`LiquidSlider`、`DampedDragAnimation`、`InteractiveHighlight`、`DragGestureInspector` 复制自其示例应用，每个文件头注明来源与改动（v1.2.3 起包括：底栏整条接收触摸并可跟随分页位置、开关整体接收并消费触摸、颜色由应用主题传入）。许可证见 `LICENSES/Apache-2.0.txt`。 [上游固定修订](https://github.com/Kyant0/AndroidLiquidGlass/tree/896a94a3ade1cc1a940b92365f942a34971fecda/catalog/src/main/java/com/kyant/backdrop/catalog)
 - prism_ui：Copyright chen08209，GPL-3.0。`app/src/main/java/cn/zhangyi/ui/prism/PrismPopupMenu.kt` 是其 `lib/popup.dart`、`lib/liquid_glass.dart`（menuShadows）、`lib/surface.dart`、`lib/divider.dart` 与 `lib/icons/glyphs.dart` 的 Compose 移植，按 GPL-3.0 授权。许可证见 `LICENSES/GPL-3.0.txt`，APK 内同时附带。 [上游固定修订](https://github.com/chen08209/prism_ui/tree/ace24eedff50bcf66c0d052076e6f490629f80a5)
 - AndroidX：Copyright The Android Open Source Project，依各组件原声明。
 - Kotlin / kotlinx：Copyright JetBrains s.r.o. and Kotlin Programming Language contributors，依各组件原声明。
